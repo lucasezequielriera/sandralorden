@@ -16,7 +16,7 @@ export async function generateMetadata({
   const canonical = `${SITE_URL}${path}`;
 
   return {
-    title: t("title"),
+    title: { absolute: t("title") },
     description: t("description"),
     alternates: {
       canonical,

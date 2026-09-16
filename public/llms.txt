@@ -1,0 +1,36 @@
+# Sandra Lorden
+
+> Sandra Lorden is a certified personal trainer and sports nutritionist based in Madrid, Spain. She offers in-person and online personal training, sports nutrition plans, and combined coaching packages, specializing in strength training for women. +1000 clients coached, 10 years of experience.
+
+This site is bilingual: Spanish (default, no prefix) and English (`/en` prefix). Every path below exists in both locales — swap or add `/en` to switch language.
+
+## Main pages
+
+- [Home (ES)](https://www.sandralorden.com/): Overview of Sandra Lorden's training and nutrition services, credentials, press coverage, and testimonials.
+- [Home (EN)](https://www.sandralorden.com/en): English version of the homepage.
+- [Program: Premium 90 días (ES)](https://www.sandralorden.com/programa-de-90-dias): Dedicated landing page for the 90-day premium coaching program, pricing, and sign-up.
+- [Program: Premium 90 Days (EN)](https://www.sandralorden.com/en/programa-de-90-dias): English version of the 90-day program landing page.
+- [Contact / intake form (ES)](https://www.sandralorden.com/formulario): Lead form to request training or nutrition coaching.
+- [Contact / intake form (EN)](https://www.sandralorden.com/en/formulario): English version of the intake form.
+- [Media kit (ES)](https://www.sandralorden.com/media-kit): Audience stats, past collaborations, and press/brand materials for partners.
+- [Media kit (EN)](https://www.sandralorden.com/en/media-kit): English version of the media kit.
+
+## Services
+
+- In-person personal training: individual sessions at home or outdoors in Madrid, posture correction, portable equipment. ~50 EUR/session.
+- Online nutrition coaching: personalized nutrition plan with ongoing support. ~59 EUR/month.
+- Online training coaching: individualized training plan for gym or home with photo/notes tracking. ~59 EUR/month.
+- Online complete pack (training + nutrition): daily support and monthly check-ins. ~89 EUR/month.
+
+## Contact
+
+- Email: sandralordenfit@gmail.com
+- Instagram: [@sandralordenfit](https://www.instagram.com/sandralordenfit), [@sandralorden](https://www.instagram.com/sandralorden)
+- Location: Madrid, Spain (also serves clients online worldwide)
+
+## Optional
+
+- [Privacy policy (ES)](https://www.sandralorden.com/privacidad)
+- [Cookie policy (ES)](https://www.sandralorden.com/cookies)
+- [Legal notice (ES)](https://www.sandralorden.com/aviso-legal)
+- [Sitemap](https://www.sandralorden.com/sitemap.xml)

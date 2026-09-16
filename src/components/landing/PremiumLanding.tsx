@@ -300,6 +300,7 @@ export default function PremiumLanding() {
               href={LANDING_TV_FEATURE.url}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={`${t("coverageRead")}: ${t("tvTitle")}`}
               {...fade}
               className="mb-10 block rounded-2xl border border-white/15 bg-white/5 p-6 sm:p-8 hover:bg-white/10 hover:border-rosa-300/40 transition-all group"
             >
@@ -325,6 +326,7 @@ export default function PremiumLanding() {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`${t("coverageRead")}: ${item.outlet}`}
                   {...fade}
                   transition={{ duration: 0.35, delay: i * 0.04 }}
                   className="rounded-xl border border-white/10 bg-white/5 p-4 sm:p-5 hover:bg-white/10 hover:border-white/20 transition-all group h-full flex flex-col"
