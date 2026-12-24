@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { consumeImplicitHashSession } from "@/lib/supabase/consume-auth-hash";
 import { getBrowserAppOrigin } from "@/lib/app-base-url";
@@ -27,59 +27,58 @@ export default function LoginPage() {
       : null;
   const displayError = error || unauthorizedError;
 
-  const checkRecoverySession = useCallback(async () => {
-    if (!isNewPasswordStep) return;
-    const supabase = createClient();
-
-    if (typeof window !== "undefined" && window.location.hash.includes("error=")) {
-      const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
-      const p = new URLSearchParams(raw);
-      const desc = p.get("error_description") || p.get("error_code") || "enlace inválido";
-      try {
-        setError(decodeURIComponent(desc.replace(/\+/g, " ")));
-      } catch {
-        setError(desc);
-      }
-      setRecoveryReady(false);
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      return;
-    }
-
-    await consumeImplicitHashSession(supabase);
-
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.user) {
-      setError(
-        "Este enlace caducó o ya se usó. Si compraste un programa, revisa tu correo o escríbenos desde la web para pedir un nuevo acceso."
-      );
-      setRecoveryReady(false);
-      return;
-    }
-
-    const { data: roleRow } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id)
-      .single();
-
-    const role = roleRow?.role;
-    if (role !== "client" && role !== "admin") {
-      await supabase.auth.signOut();
-      setError("Esta cuenta no tiene acceso. Escríbenos desde el formulario de contacto si crees que es un error.");
-      setRecoveryReady(false);
-      return;
-    }
-
-    setRecoveryReady(true);
-    if (session.user.email) setEmail(session.user.email);
-  }, [isNewPasswordStep]);
-
   useEffect(() => {
-    void checkRecoverySession();
-  }, [checkRecoverySession]);
+    if (!isNewPasswordStep) return;
+
+    void (async () => {
+      const supabase = createClient();
+
+      if (typeof window !== "undefined" && window.location.hash.includes("error=")) {
+        const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
+        const p = new URLSearchParams(raw);
+        const desc = p.get("error_description") || p.get("error_code") || "enlace inválido";
+        try {
+          setError(decodeURIComponent(desc.replace(/\+/g, " ")));
+        } catch {
+          setError(desc);
+        }
+        setRecoveryReady(false);
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        return;
+      }
+
+      await consumeImplicitHashSession(supabase);
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user) {
+        setError(
+          "Este enlace caducó o ya se usó. Si compraste un programa, revisa tu correo o escríbenos desde la web para pedir un nuevo acceso."
+        );
+        setRecoveryReady(false);
+        return;
+      }
+
+      const { data: roleRow } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .single();
+
+      const role = roleRow?.role;
+      if (role !== "client" && role !== "admin") {
+        await supabase.auth.signOut();
+        setError("Esta cuenta no tiene acceso. Escríbenos desde el formulario de contacto si crees que es un error.");
+        setRecoveryReady(false);
+        return;
+      }
+
+      setRecoveryReady(true);
+      if (session.user.email) setEmail(session.user.email);
+    })();
+  }, [isNewPasswordStep]);
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();

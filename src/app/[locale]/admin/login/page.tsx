@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { consumeImplicitHashSession } from "@/lib/supabase/consume-auth-hash";
 import { getBrowserAppOrigin } from "@/lib/app-base-url";
@@ -24,56 +24,55 @@ export default function AdminLogin() {
   const isResetStep = searchParams.get("reset") === "1";
   const displayError = error || unauthorizedError;
 
-  const checkRecoverySession = useCallback(async () => {
-    if (!isResetStep) return;
-    const supabase = createClient();
-
-    if (typeof window !== "undefined" && window.location.hash.includes("error=")) {
-      const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
-      const p = new URLSearchParams(raw);
-      const desc = p.get("error_description") || p.get("error_code") || "enlace inválido";
-      try {
-        setError(decodeURIComponent(desc.replace(/\+/g, " ")));
-      } catch {
-        setError(desc);
-      }
-      setRecoveryReady(false);
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      return;
-    }
-
-    await consumeImplicitHashSession(supabase);
-
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.user) {
-      setError("Este enlace caducó o ya se usó. Pide un nuevo email de recuperación.");
-      setRecoveryReady(false);
-      return;
-    }
-
-    const { data: roleRow } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id)
-      .single();
-
-    if (roleRow?.role !== "admin") {
-      await supabase.auth.signOut();
-      setError("Esta cuenta no tiene permisos de administrador.");
-      setRecoveryReady(false);
-      return;
-    }
-
-    setRecoveryReady(true);
-    if (session.user.email) setEmail(session.user.email);
-  }, [isResetStep]);
-
   useEffect(() => {
-    void checkRecoverySession();
-  }, [checkRecoverySession]);
+    if (!isResetStep) return;
+
+    void (async () => {
+      const supabase = createClient();
+
+      if (typeof window !== "undefined" && window.location.hash.includes("error=")) {
+        const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
+        const p = new URLSearchParams(raw);
+        const desc = p.get("error_description") || p.get("error_code") || "enlace inválido";
+        try {
+          setError(decodeURIComponent(desc.replace(/\+/g, " ")));
+        } catch {
+          setError(desc);
+        }
+        setRecoveryReady(false);
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        return;
+      }
+
+      await consumeImplicitHashSession(supabase);
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user) {
+        setError("Este enlace caducó o ya se usó. Pide un nuevo email de recuperación.");
+        setRecoveryReady(false);
+        return;
+      }
+
+      const { data: roleRow } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .single();
+
+      if (roleRow?.role !== "admin") {
+        await supabase.auth.signOut();
+        setError("Esta cuenta no tiene permisos de administrador.");
+        setRecoveryReady(false);
+        return;
+      }
+
+      setRecoveryReady(true);
+      if (session.user.email) setEmail(session.user.email);
+    })();
+  }, [isResetStep]);
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
