@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import CookieBanner from "@/components/CookieBanner";
 import PremiumLanding from "@/components/landing/PremiumLanding";
 
@@ -45,9 +46,17 @@ export async function generateMetadata({
 
 export default async function LandingPage() {
   const t = await getTranslations("Landing");
+  const locale = await getLocale();
+  const prefix = locale === "es" ? "" : "/en";
 
   return (
     <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: locale === "es" ? "Inicio" : "Home", path: locale === "es" ? "/" : "/en" },
+          { name: locale === "es" ? "Programa 90 días" : "90-day program", path: `${prefix}/landing` },
+        ]}
+      />
       <a
         href="#main-content"
         className="fixed top-4 left-4 z-[100] px-4 py-2 bg-warm-dark text-white rounded-lg text-sm -translate-y-20 opacity-0 pointer-events-none focus:translate-y-0 focus:opacity-100 focus:pointer-events-auto transition-all"

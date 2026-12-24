@@ -7,49 +7,70 @@ import AnimatedSection from "./AnimatedSection";
 export default function About() {
   const t = useTranslations("About");
   return (
-    <section id="sobre-mi" className="py-20 sm:py-28 md:py-36 bg-white" aria-labelledby="about-heading">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 sm:gap-16 lg:gap-24 items-center">
-          <AnimatedSection direction="left">
-            <div className="relative max-w-sm mx-auto lg:max-w-none">
-              <div className="aspect-[3/4] rounded-3xl overflow-hidden relative">
-                <Image
-                  src="/images/IMG_1902.jpg"
-                  alt={t("imageAlt")}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 384px, (max-width: 1024px) 448px, 512px"
-                />
-              </div>
-              <div className="absolute -bottom-3 -right-3 sm:-bottom-4 sm:-right-4 w-24 sm:w-32 h-24 sm:h-32 rounded-2xl bg-rosa-200/40 -z-10" />
-              <div className="absolute -top-3 -left-3 sm:-top-4 sm:-left-4 w-20 sm:w-24 h-20 sm:h-24 rounded-2xl bg-marron-200/30 -z-10" />
-            </div>
-          </AnimatedSection>
+    <section id="sobre-mi" className="relative overflow-hidden bg-white pt-0 pb-16 sm:pb-24 min-[960px]:py-28" aria-labelledby="about-heading">
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[58%] min-[960px]:block" aria-hidden>
+        <Image
+          src="/images/IMG_1902.jpg"
+          alt=""
+          fill
+          className="object-cover object-[center_18%]"
+          sizes="62vw"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.25) 16%, black 46%)",
+            maskImage:
+              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.25) 16%, black 46%)",
+          }}
+        />
+      </div>
 
-          {/* Content */}
-          <div>
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
+        <div className="relative -mx-4 mb-2 h-[68vw] max-h-80 overflow-hidden sm:-mx-6 min-[960px]:hidden">
+          <Image
+            src="/images/IMG_0427.JPG"
+            alt={t("imageAlt")}
+            fill
+            className="object-cover object-[center_62%]"
+            sizes="100vw"
+            style={{
+              WebkitMaskImage:
+                "linear-gradient(to bottom, black 0%, black 62%, transparent 100%)",
+              maskImage:
+                "linear-gradient(to bottom, black 0%, black 62%, transparent 100%)",
+            }}
+          />
+        </div>
+
+        <div className="min-[960px]:max-w-[48%]">
             <AnimatedSection direction="right">
-              <p className="text-xs sm:text-sm uppercase tracking-[0.3em] text-marron-400 font-medium mb-4">
-                {t("sectionLabel")}
+              <p className="mb-1 flex items-center gap-4 sm:mb-1.5">
+                <span className="h-px w-8 bg-warm-gray-300 sm:w-12" aria-hidden="true" />
+                <span className="inline-block w-fit rounded-full bg-rosa-100 px-2 py-0.5 text-[0.45rem] font-medium uppercase tracking-[0.1em] text-rosa-500 sm:px-2.5 sm:py-1 sm:text-[0.52rem] sm:tracking-[0.12em]">
+                  {t("sectionLabel")}
+                </span>
+                <span className="h-px w-8 bg-warm-gray-300 sm:w-12" aria-hidden="true" />
               </p>
             </AnimatedSection>
 
             <AnimatedSection direction="right" delay={0.1}>
-              <h2 id="about-heading" className="font-[family-name:var(--font-display)] italic text-3xl sm:text-4xl md:text-5xl font-light text-warm-dark leading-tight">
-                {t("titleLine1")}
-                <br />
-                <span className="font-[family-name:var(--font-script)] not-italic text-rosa-400">{t("titleLine2")}</span>
+              <h2 id="about-heading" className="text-warm-dark leading-[1.05]">
+                <span className="block font-[family-name:var(--font-playfair)] not-italic font-normal text-[2rem] sm:text-4xl md:text-[2.75rem] tracking-[-0.02em]">
+                  {t("titleLine1")}
+                </span>
+                <span className="-mt-1 block font-[family-name:var(--font-allison)] not-italic font-normal text-[2.6rem] sm:text-[3.1rem] md:text-[3.6rem] leading-none text-rosa-400">
+                  {t("titleLine2")}
+                </span>
               </h2>
             </AnimatedSection>
 
             <AnimatedSection direction="right" delay={0.2}>
-              <p className="mt-6 sm:mt-8 text-base sm:text-lg text-warm-gray-400 leading-relaxed">
+              <p className="mt-6 sm:mt-8 font-[family-name:var(--font-body)] text-sm sm:text-[0.95rem] font-medium text-warm-gray-500 leading-relaxed">
                 {t("paragraph1")}
               </p>
             </AnimatedSection>
 
             <AnimatedSection direction="right" delay={0.3}>
-              <p className="mt-4 text-base sm:text-lg text-warm-gray-400 leading-relaxed">
+              <p className="mt-4 font-[family-name:var(--font-body)] text-sm sm:text-[0.95rem] font-medium text-warm-gray-500 leading-relaxed">
                 {t("paragraph2Start")}<strong className="text-warm-dark">{t("paragraph2Strong1")}</strong>{t("paragraph2Mid")}<strong className="text-warm-dark">{t("paragraph2Strong2")}</strong>{t("paragraph2End")}
               </p>
             </AnimatedSection>
@@ -94,12 +115,12 @@ export default function About() {
                     desc: t("credDesc4"),
                   },
                 ].map((item) => (
-                  <div key={item.title} className="flex gap-3">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-rosa-50 flex items-center justify-center text-rosa-400">
-                      {item.icon}
+                  <div key={item.title} className="group flex gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-rosa-200 bg-white text-rosa-500 shadow-[0_8px_18px_-12px_rgba(184,92,122,0.85)] transition-colors duration-300 group-hover:border-rosa-400 group-hover:bg-rosa-400 group-hover:text-white">
+                      <span className="transition-transform duration-300 group-hover:scale-110">{item.icon}</span>
                     </div>
                     <div>
-                      <p className="font-medium text-warm-dark text-sm">{item.title}</p>
+                      <p className="font-bold text-warm-dark text-sm">{item.title}</p>
                       <p className="text-xs text-warm-gray-400 mt-0.5">{item.desc}</p>
                     </div>
                   </div>
@@ -107,7 +128,6 @@ export default function About() {
               </div>
             </AnimatedSection>
           </div>
-        </div>
       </div>
     </section>
   );

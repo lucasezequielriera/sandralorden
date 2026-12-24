@@ -33,6 +33,45 @@
   --font-body: var(--font-dm-sans);
 }
 
+@keyframes hero-logo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.hero-logo-marquee {
+  animation: hero-logo-marquee 42s linear infinite;
+}
+
+.hero-video-fade {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 42%, transparent calc(100% - 5.5rem));
+  mask-image: linear-gradient(to bottom, #000 42%, transparent calc(100% - 5.5rem));
+}
+
+@media (min-width: 960px) {
+  .hero-video-fade {
+    inset: 0 0 0 auto;
+    width: 66%;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.22) 14%,
+      #000 46%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.22) 14%,
+      #000 46%
+    );
+  }
+}
+
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;
@@ -87,7 +126,7 @@ html, body {
 
 /* Better tap targets on mobile */
 @media (max-width: 640px) {
-  input, select, textarea, button {
+  input, select, textarea {
     font-size: 16px !important;
   }
 }

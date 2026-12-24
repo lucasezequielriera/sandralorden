@@ -52,9 +52,9 @@ export default function FloatingButtons() {
         initial={{ opacity: 0, scale: 0.5 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1.5, type: "spring", stiffness: 200 }}
-        whileHover={{ scale: 1.05 }}
+        whileHover={{ y: -3, scale: 1.04 }}
         whileTap={{ scale: 0.97 }}
-        className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-rosa-100/70 backdrop-blur-sm shadow-md shadow-rosa-200/20 flex items-center justify-center text-rosa-400 hover:text-rosa-500 hover:bg-rosa-100 hover:shadow-lg transition-all"
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-rosa-100 text-rosa-500 shadow-[0_12px_28px_-12px_rgba(184,92,122,0.95)] transition-all hover:bg-rosa-200 hover:shadow-lg sm:h-13 sm:w-13"
         aria-label={t("whatsapp")}
       >
         <svg className="w-[22px] h-[22px] sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24">

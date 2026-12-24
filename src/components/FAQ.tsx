@@ -23,18 +23,26 @@ export default function FAQ() {
   ];
 
   return (
-    <section className="py-20 sm:py-28 md:py-36 bg-crema" aria-labelledby="faq-heading">
+    <section className="bg-crema py-12 sm:py-16 md:py-20" aria-labelledby="faq-heading">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-12">
         <div className="text-center mb-12 sm:mb-16">
           <AnimatedSection>
-            <p className="text-xs sm:text-sm uppercase tracking-[0.3em] text-marron-400 font-medium mb-4">
-              {t("sectionLabel")}
+            <p className="mb-1 flex items-center justify-center gap-4 sm:mb-1.5">
+              <span className="h-px w-8 bg-warm-gray-300 sm:w-12" aria-hidden="true" />
+              <span className="inline-block w-fit rounded-full bg-rosa-100 px-2 py-0.5 text-[0.45rem] font-medium uppercase tracking-[0.1em] text-rosa-500 sm:px-2.5 sm:py-1 sm:text-[0.52rem] sm:tracking-[0.12em]">
+                {t("sectionLabel")}
+              </span>
+              <span className="h-px w-8 bg-warm-gray-300 sm:w-12" aria-hidden="true" />
             </p>
           </AnimatedSection>
           <AnimatedSection delay={0.1}>
-            <h2 id="faq-heading" className="font-[family-name:var(--font-display)] italic text-3xl sm:text-4xl md:text-5xl font-light text-warm-dark leading-tight">
-              {t("titleStart")}
-              <span className="font-[family-name:var(--font-script)] not-italic text-rosa-400">{t("titleHighlight")}</span>
+            <h2 id="faq-heading" className="text-warm-dark leading-[1.05]">
+              <span className="font-[family-name:var(--font-playfair)] text-[2rem] font-normal tracking-[-0.02em] sm:text-4xl md:text-[2.75rem]">
+                {t("titleStart")}
+              </span>
+              <span className="inline-block font-[family-name:var(--font-allison)] text-[2.6rem] leading-none text-rosa-400 sm:text-[3.1rem] md:text-[3.6rem]">
+                {t("titleHighlight")}
+              </span>
             </h2>
           </AnimatedSection>
         </div>
@@ -50,7 +58,7 @@ export default function FAQ() {
                   aria-controls={`faq-answer-${i}`}
                   id={`faq-question-${i}`}
                 >
-                  <span className="font-medium text-sm sm:text-base text-warm-dark pr-2">
+                  <span className="pr-2 text-base font-bold text-warm-dark sm:text-lg">
                     {faq.question}
                   </span>
                   <m.div
@@ -75,7 +83,7 @@ export default function FAQ() {
                       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
-                      <p className="px-5 sm:px-6 pb-5 sm:pb-6 text-sm sm:text-base text-warm-gray-400 leading-relaxed">
+                      <p className="px-5 pb-5 font-[family-name:var(--font-body)] text-sm font-medium leading-relaxed text-warm-gray-500 sm:px-6 sm:pb-6 sm:text-[0.95rem]">
                         {faq.answer}
                       </p>
                     </m.div>

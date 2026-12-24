@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, DM_Sans, Dancing_Script } from "next/font/google";
+import { Allison, Cormorant_Garamond, DM_Sans, Dancing_Script, Playfair_Display } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import ConditionalAnalytics from "@/components/ConditionalAnalytics";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -13,6 +13,21 @@ const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400"],
   style: ["normal", "italic"],
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  style: ["normal"],
+  display: "swap",
+});
+
+const allison = Allison({
+  variable: "--font-allison",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -109,8 +124,6 @@ export async function generateMetadata({
 
 async function JsonLd({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: "Metadata" });
-  const tFaq = await getTranslations({ locale, namespace: "FAQ" });
-  const url = locale === "es" ? SITE_URL : `${SITE_URL}/en`;
 
   const personSchema = {
     "@context": "https://schema.org",
@@ -179,7 +192,12 @@ async function JsonLd({ locale }: { locale: string }) {
       "https://www.instagram.com/sandralordenfit",
       "https://www.instagram.com/sandralorden",
     ],
-    address: { "@type": "PostalAddress", addressCountry: "ES" },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Madrid",
+      addressRegion: "Madrid",
+      addressCountry: "ES",
+    },
     telephone: "+34660140063",
   };
 
@@ -193,11 +211,18 @@ async function JsonLd({ locale }: { locale: string }) {
         : "Sandra Lorden — Personal Trainer & Nutritionist",
     url: SITE_URL,
     image: `${SITE_URL}/opengraph-image`,
-    description: t("description"),
+    description:
+      locale === "es"
+        ? "Entrenadora personal y nutricionista en Madrid. Las sesiones presenciales son a domicilio, en el gimnasio del cliente o al aire libre. También hay planes online."
+        : "Personal trainer and nutritionist in Madrid. In-person sessions take place at the client's home, at their gym, or outdoors. Online plans are also available.",
     telephone: "+34660140063",
     email: "sandralordenfit@gmail.com",
-    address: { "@type": "PostalAddress", addressCountry: "ES" },
-    geo: { "@type": "GeoCoordinates", latitude: 40.4168, longitude: -3.7038 },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Madrid",
+      addressRegion: "Madrid",
+      addressCountry: "ES",
+    },
     areaServed: [
       { "@type": "City", name: "Madrid" },
       { "@type": "Country", name: locale === "es" ? "España" : "Spain" },
@@ -320,32 +345,6 @@ async function JsonLd({ locale }: { locale: string }) {
     inLanguage: locale === "es" ? "es-ES" : "en",
   };
 
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: locale === "es" ? "Inicio" : "Home",
-        item: url,
-      },
-    ],
-  };
-
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: [1, 2, 3, 4, 5, 6].map((i) => ({
-      "@type": "Question",
-      name: tFaq(`q${i}`),
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: tFaq(`a${i}`),
-      },
-    })),
-  };
-
   return (
     <>
       <script
@@ -359,14 +358,6 @@ async function JsonLd({ locale }: { locale: string }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
     </>
   );
@@ -399,7 +390,7 @@ export default async function LocaleLayout({
         <link rel="humans" type="text/plain" href="/humans.txt" />
       </head>
       <body
-        className={`${cormorant.variable} ${dancingScript.variable} ${dmSans.variable} antialiased`}
+        className={`${cormorant.variable} ${playfair.variable} ${allison.variable} ${dancingScript.variable} ${dmSans.variable} antialiased`}
       >
         <NextIntlClientProvider messages={messages}>
           <MotionProvider>{children}</MotionProvider>

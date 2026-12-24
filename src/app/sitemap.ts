@@ -1,60 +1,56 @@
 import type { MetadataRoute } from "next";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://www.sandralorden.com";
+const baseUrl = "https://www.sandralorden.com";
 
-  return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1.0,
-      alternates: {
-        languages: {
-          es: baseUrl,
-          en: `${baseUrl}/en`,
-        },
+function entry(
+  path: string,
+  priority: number,
+  changeFrequency: "weekly" | "monthly",
+): MetadataRoute.Sitemap[number] {
+  const es = path === "/" ? baseUrl : `${baseUrl}${path}`;
+  const en = path === "/" ? `${baseUrl}/en` : `${baseUrl}/en${path}`;
+  return {
+    url: es,
+    changeFrequency,
+    priority,
+    alternates: {
+      languages: {
+        es,
+        en,
       },
     },
+  };
+}
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    entry("/", 1, "weekly"),
     {
       url: `${baseUrl}/en`,
-      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    entry("/servicios", 0.85, "monthly"),
     {
-      url: `${baseUrl}/formulario`,
-      lastModified: new Date(),
+      url: `${baseUrl}/en/servicios`,
       changeFrequency: "monthly",
       priority: 0.8,
-      alternates: {
-        languages: {
-          es: `${baseUrl}/formulario`,
-          en: `${baseUrl}/en/formulario`,
-        },
-      },
     },
+    entry("/programa-de-90-dias", 0.85, "monthly"),
     {
-      url: `${baseUrl}/en/formulario`,
-      lastModified: new Date(),
+      url: `${baseUrl}/en/programa-de-90-dias`,
       changeFrequency: "monthly",
-      priority: 0.7,
+      priority: 0.8,
     },
+    entry("/landing", 0.7, "monthly"),
     {
-      url: `${baseUrl}/media-kit`,
-      lastModified: new Date(),
+      url: `${baseUrl}/en/landing`,
       changeFrequency: "monthly",
-      priority: 0.75,
-      alternates: {
-        languages: {
-          es: `${baseUrl}/media-kit`,
-          en: `${baseUrl}/en/media-kit`,
-        },
-      },
+      priority: 0.65,
     },
+    entry("/media-kit", 0.75, "monthly"),
     {
       url: `${baseUrl}/en/media-kit`,
-      lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.7,
     },

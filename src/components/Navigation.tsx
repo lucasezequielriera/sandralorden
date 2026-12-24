@@ -6,7 +6,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
 
 type HashNavLink = { type: "hash"; hash: string; label: string };
-type RouteNavLink = { type: "route"; href: "/media-kit"; label: string };
+type RouteNavLink = { type: "route"; href: "/media-kit" | "/servicios"; label: string };
 type NavLink = HashNavLink | RouteNavLink;
 
 function navLinkKey(link: NavLink): string {
@@ -23,6 +23,7 @@ export default function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isHome = pathname === "/";
+  const clearAtTop = isHome || pathname === "/servicios";
   const otherLocale = locale === "es" ? "en" : "es";
   const otherLabel = locale === "es" ? "EN" : "ES";
 
@@ -34,11 +35,8 @@ export default function Navigation() {
 
   const navLinks: NavLink[] = [
     { type: "hash", hash: "inicio", label: t("home") },
-    { type: "hash", hash: "sobre-mi", label: t("about") },
-    { type: "hash", hash: "servicios", label: t("services") },
-    { type: "hash", hash: "prensa", label: t("press") },
+    { type: "route", href: "/servicios", label: t("services") },
     { type: "route", href: "/media-kit", label: t("mediaKit") },
-    { type: "hash", hash: "contacto", label: t("contact") },
   ];
 
   const navLinkClassName =
@@ -46,7 +44,7 @@ export default function Navigation() {
 
   function renderNavLink(link: NavLink, onClick?: () => void, mobile = false) {
     const className = mobile
-      ? "text-base font-medium text-warm-gray-500 hover:text-warm-dark transition-colors"
+      ? "block rounded-lg px-4 py-2.5 text-sm font-medium tracking-wide text-warm-dark transition-colors hover:bg-rosa-50 hover:text-rosa-500"
       : navLinkClassName;
 
     if (link.type === "route") {
@@ -90,9 +88,10 @@ export default function Navigation() {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [pathname]);
 
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
@@ -121,6 +120,18 @@ export default function Navigation() {
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (mobileMenuRef.current?.contains(target)) return;
+      if (menuToggleRef.current?.contains(target)) return;
+      setIsMobileMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
     document.addEventListener("keydown", trapFocus);
     requestAnimationFrame(() => {
       const container = mobileMenuRef.current;
@@ -130,12 +141,23 @@ export default function Navigation() {
     return () => document.removeEventListener("keydown", trapFocus);
   }, [isMobileMenuOpen, trapFocus]);
 
+  const solidBar = isScrolled || !clearAtTop;
+  const logoClassName = `whitespace-nowrap font-[family-name:var(--font-allison)] text-2xl sm:text-4xl leading-none ${
+    !solidBar && pathname !== "/servicios" ? "text-white min-[960px]:text-warm-dark" : "text-warm-dark"
+  }`;
+  const iconColor = solidBar ? "text-warm-dark" : "text-white";
+  const mobileChip = solidBar
+    ? "border-warm-dark text-warm-dark [-webkit-text-fill-color:#3D2C2C]"
+    : pathname === "/servicios"
+      ? "border-warm-dark text-warm-dark [-webkit-text-fill-color:#3D2C2C] md:border-white md:text-white md:[-webkit-text-fill-color:#fff]"
+      : "border-white text-white [-webkit-text-fill-color:#fff]";
+
   const logo = isHome ? (
-    <a href="#inicio" className="font-[family-name:var(--font-script)] text-xl sm:text-2xl text-warm-dark">
+    <a href="#inicio" className={logoClassName}>
       Sandra Lorden
     </a>
   ) : (
-    <Link href="/" className="font-[family-name:var(--font-script)] text-xl sm:text-2xl text-warm-dark">
+    <Link href="/" className={logoClassName}>
       Sandra Lorden
     </Link>
   );
@@ -147,84 +169,120 @@ export default function Navigation() {
       animate={{ y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        isScrolled
-          ? "bg-white/80 backdrop-blur-xl shadow-[0_1px_0_0_rgba(61,44,44,0.06)]"
+        solidBar
+          ? "bg-crema shadow-[0_10px_28px_-8px_rgba(61,44,44,0.18)]"
           : "bg-transparent"
       }`}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
-        <div className="flex h-16 sm:h-20 items-center justify-between">
-          {logo}
+      <div className="w-full px-4 sm:px-6">
+        <div className="relative flex h-14 sm:h-16 items-center">
+          <button
+            ref={menuToggleRef}
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className={`relative flex h-8 w-8 items-center justify-center min-[960px]:hidden ${iconColor}`}
+            aria-label={isMobileMenuOpen ? t("ariaCloseMenu") : t("ariaOpenMenu")}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-menu"
+          >
+            <m.span
+              aria-hidden
+              animate={isMobileMenuOpen ? { opacity: 0, rotate: 90 } : { opacity: 1, rotate: 0 }}
+              transition={{ duration: 0.25 }}
+              className="absolute flex flex-col gap-1.5"
+            >
+              <span className="block h-[1.5px] w-6 bg-current" />
+              <span className="block h-[1.5px] w-6 bg-current" />
+              <span className="block h-[1.5px] w-6 bg-current" />
+            </m.span>
+            <m.svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              animate={isMobileMenuOpen ? { opacity: 1, scale: 1, rotate: 0 } : { opacity: 0, scale: 0.6, rotate: -90 }}
+              transition={{ duration: 0.25 }}
+              className="absolute h-6 w-6"
+            >
+              <path d="M9 12h6" />
+              <path d="M8 8.5v7" />
+              <path d="M6 9.5v5" />
+              <path d="M16 8.5v7" />
+              <path d="M18 9.5v5" />
+            </m.svg>
+          </button>
 
-          <div className="hidden md:flex items-center gap-6 lg:gap-10">
+          <div className="hidden items-center gap-5 min-[960px]:flex">
             {navLinks.map((link) => renderNavLink(link))}
           </div>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="absolute left-1/2 -translate-x-1/2">{logo}</div>
+
+          <div className="ml-auto hidden items-center md:flex">
             <Link
               href="/formulario"
-              className="inline-flex items-center px-5 lg:px-6 py-2.5 text-sm font-medium text-white bg-warm-dark rounded-full transition-all duration-300 hover:bg-warm-gray-500 hover:shadow-lg cursor-pointer"
+              className="inline-flex cursor-pointer items-center rounded-full bg-rosa-400 px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_-14px_rgba(184,92,122,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-rosa-500 hover:shadow-lg lg:px-6"
             >
               {t("cta")}
             </Link>
-            <button
-              onClick={switchLocale}
-              disabled={isPending}
-              className="w-9 h-9 rounded-full border border-warm-gray-200/60 flex items-center justify-center text-xs font-semibold text-warm-gray-400 hover:text-warm-dark hover:border-warm-gray-300 transition-all cursor-pointer disabled:opacity-50"
-              aria-label={t("ariaLangSwitch")}
+            <div
+              aria-hidden={isScrolled}
+              className={`flex items-center gap-2 overflow-hidden transition-[max-width,opacity,translate,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isScrolled
+                  ? "pointer-events-none max-w-0 translate-x-4 pl-0 opacity-0"
+                  : "max-w-28 translate-x-0 pl-3 opacity-100"
+              }`}
             >
-              {otherLabel}
-            </button>
-            <Link
-              href="/admin"
-              className="w-9 h-9 rounded-full border border-warm-gray-200/60 flex items-center justify-center text-warm-gray-400 hover:text-warm-dark hover:border-warm-gray-300 transition-all"
-              aria-label={t("ariaAdmin")}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-              </svg>
-            </Link>
+              <button
+                onClick={switchLocale}
+                disabled={isPending || isScrolled}
+                tabIndex={isScrolled ? -1 : 0}
+                className={`flex h-9 w-9 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border text-xs font-semibold shadow-[0_8px_16px_-10px_rgba(61,44,44,0.45)] transition-colors disabled:opacity-50 ${mobileChip}`}
+                aria-label={t("ariaLangSwitch")}
+              >
+                {otherLabel}
+              </button>
+              <Link
+                href="/admin"
+                tabIndex={isScrolled ? -1 : 0}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-[0_8px_16px_-10px_rgba(61,44,44,0.45)] transition-colors ${mobileChip}`}
+                aria-label={t("ariaAdmin")}
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                </svg>
+              </Link>
+            </div>
           </div>
 
-          <div className="md:hidden flex items-center gap-2">
+          <div
+            aria-hidden={isScrolled}
+            className={`ml-auto flex items-center gap-2 overflow-hidden transition-[max-width,opacity,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
+              isScrolled
+                ? "pointer-events-none max-w-0 translate-x-4 opacity-0"
+                : "max-w-24 translate-x-0 opacity-100"
+            }`}
+          >
             <button
               onClick={switchLocale}
-              disabled={isPending}
-              className="w-8 h-8 rounded-full border border-warm-gray-200/60 flex items-center justify-center text-[11px] font-semibold text-warm-gray-400 hover:text-warm-dark hover:border-warm-gray-300 transition-all cursor-pointer disabled:opacity-50"
+              disabled={isPending || isScrolled}
+              tabIndex={isScrolled ? -1 : 0}
+              className={`flex h-8 w-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border text-[11px] font-semibold shadow-[0_8px_16px_-10px_rgba(61,44,44,0.45)] transition-colors disabled:opacity-50 ${mobileChip}`}
               aria-label={t("ariaLangSwitch")}
             >
               {otherLabel}
             </button>
             <Link
               href="/admin"
-              className="w-8 h-8 rounded-full border border-warm-gray-200/60 flex items-center justify-center text-warm-gray-400 hover:text-warm-dark hover:border-warm-gray-300 transition-all"
+              tabIndex={isScrolled ? -1 : 0}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border shadow-[0_8px_16px_-10px_rgba(61,44,44,0.45)] transition-colors ${mobileChip}`}
               aria-label={t("ariaAdmin")}
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
               </svg>
             </Link>
-            <button
-              ref={menuToggleRef}
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="flex flex-col gap-1.5 p-2"
-              aria-label={isMobileMenuOpen ? t("ariaCloseMenu") : t("ariaOpenMenu")}
-              aria-expanded={isMobileMenuOpen}
-              aria-controls="mobile-menu"
-            >
-            <m.span
-              animate={isMobileMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
-              className="block w-6 h-[1.5px] bg-warm-dark origin-center"
-            />
-            <m.span
-              animate={isMobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
-              className="block w-6 h-[1.5px] bg-warm-dark"
-            />
-            <m.span
-              animate={isMobileMenuOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
-              className="block w-6 h-[1.5px] bg-warm-dark origin-center"
-            />
-            </button>
           </div>
         </div>
       </div>
@@ -237,27 +295,22 @@ export default function Navigation() {
             role="dialog"
             aria-modal="true"
             aria-label={t("ariaOpenMenu")}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="md:hidden overflow-hidden bg-white/95 backdrop-blur-xl border-t border-warm-gray-100"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute left-4 sm:left-6 top-full z-50 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-rosa-100 bg-crema shadow-[0_18px_40px_-18px_rgba(61,44,44,0.28)]"
           >
-            <div className="px-4 sm:px-6 py-6 flex flex-col gap-4">
-              {navLinks.map((link, i) => (
-                <m.div
-                  key={navLinkKey(link)}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                >
+            <div className="px-2 py-2">
+              {navLinks.map((link) => (
+                <div key={navLinkKey(link)}>
                   {renderNavLink(link, () => setIsMobileMenuOpen(false), true)}
-                </m.div>
+                </div>
               ))}
               <Link
                 href="/formulario"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="mt-2 inline-flex items-center justify-center px-6 py-3 text-sm font-medium text-white bg-warm-dark rounded-full cursor-pointer"
+                className="mt-1 inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-rosa-400 px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_-14px_rgba(184,92,122,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-rosa-500 hover:shadow-lg md:hidden"
               >
                 {t("cta")}
               </Link>
