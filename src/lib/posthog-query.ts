@@ -74,6 +74,7 @@ export async function getChannels(days = 30, limit = 6): Promise<ChannelStat[]> 
   const { results } = await runHogQLQuery(`
     SELECT
       multiIf(
+        properties.utm_source IS NOT NULL AND properties.utm_source != '', properties.utm_source,
         properties.$referring_domain IS NULL OR properties.$referring_domain IN ('', '$direct'), 'Directo',
         properties.$referring_domain
       ) AS source,
