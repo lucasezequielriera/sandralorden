@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
+import posthog from "posthog-js";
 
 const WA_PHONE = "34660140063";
 
@@ -49,6 +50,7 @@ export default function FloatingButtons() {
         href={`https://wa.me/${WA_PHONE}?text=${waMessage}`}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => posthog.capture("whatsapp_click")}
         initial={{ opacity: 0, scale: 0.5 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1.5, type: "spring", stiffness: 200 }}

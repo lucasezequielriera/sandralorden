@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useTransition } from "react";
 import Image from "next/image";
+import posthog from "posthog-js";
 import { m, useReducedMotion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -19,6 +20,8 @@ const FORM_LINK = {
 };
 
 function trackFunnel(eventName: string, locale: string) {
+  posthog.capture(eventName, { stage: "landing_premium", plan_type: "premium_90d", locale });
+
   void fetch("/api/funnel-event", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

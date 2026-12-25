@@ -12,6 +12,7 @@ import {
 } from "@/lib/email-access-link";
 import { getClientLoginRedirectUrl } from "@/lib/app-base-url";
 import { buildPremium90DayInvoiceRows } from "@/lib/premium-90-invoices";
+import PostHogClient from "@/lib/posthog-server";
 
 async function hasProcessedEventStep(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,
@@ -187,6 +188,20 @@ export async function POST(request: Request) {
             action: "Pago confirmado",
             details: `${name} (${email}) — ${programType} — stripe_event:${eventId}`,
           });
+
+          const posthog = PostHogClient();
+          posthog.capture({
+            distinctId: email,
+            event: "purchase_completed",
+            properties: {
+              plan_type: planType,
+              program_type: programType,
+              revenue: session.amount_total ? session.amount_total / 100 : undefined,
+              currency: session.currency?.toUpperCase(),
+              stripe_session_id: checkoutSessionId,
+            },
+          });
+          await posthog.shutdown();
         }
         await markProcessedEventStep(supabase, eventId, "checkout_core", clientId);
       }
@@ -396,6 +411,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   } catch (error) {
     console.error("Stripe webhook error:", error instanceof Error ? error.message : "unknown");
+    const posthog = PostHogClient();
+    posthog.captureException(error);
+    await posthog.shutdown();
     return NextResponse.json({ error: "Webhook inválido" }, { status: 400 });
   }
 }

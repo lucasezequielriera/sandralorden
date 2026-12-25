@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeField, sanitizeEmail, escapeHtml, isHoneypotFilled } from "@/lib/sanitize";
+import PostHogClient from "@/lib/posthog-server";
 
 function getResendClient() {
   const key = process.env.RESEND_API_KEY;
@@ -98,6 +99,14 @@ export async function POST(request: NextRequest) {
 </body>
 </html>`,
     });
+
+    const posthog = PostHogClient();
+    posthog.capture({
+      distinctId: email,
+      event: "contact_form_submitted",
+      properties: { service: service || undefined },
+    });
+    await posthog.shutdown();
 
     return NextResponse.json({ success: true });
   } catch (error) {

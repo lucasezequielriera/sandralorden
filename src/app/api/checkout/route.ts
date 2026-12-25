@@ -4,6 +4,7 @@ import { getStripeClient } from "@/lib/stripe";
 import { sanitizeField, sanitizeEmail, sanitizePhone } from "@/lib/sanitize";
 import { getPublicAppOrigin } from "@/lib/app-base-url";
 import { PREMIUM_90_UNIT_AMOUNT_CENTS } from "@/lib/premium-90-invoices";
+import PostHogClient from "@/lib/posthog-server";
 
 const PREMIUM_PROGRAM_LABELS = new Set(["Programa Premium 90 días", "Premium 90-Day Program"]);
 
@@ -99,9 +100,20 @@ export async function POST(request: NextRequest) {
       details: `event:checkout_started;stage:checkout;plan:${planType};locale:${locale};email:${email}`,
     });
 
+    const posthog = PostHogClient();
+    posthog.capture({
+      distinctId: email,
+      event: "checkout_started",
+      properties: { plan_type: planType, program_type: programType, locale },
+    });
+    await posthog.shutdown();
+
     return NextResponse.json({ url: session.url });
   } catch (error) {
     console.error("Checkout error:", error instanceof Error ? error.message : "unknown");
+    const posthog = PostHogClient();
+    posthog.captureException(error);
+    await posthog.shutdown();
     return NextResponse.json({ error: "No se pudo iniciar el pago." }, { status: 500 });
   }
 }

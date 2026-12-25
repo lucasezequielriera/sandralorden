@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import posthog from "posthog-js";
 import { createClient } from "@/lib/supabase/client";
 import { consumeImplicitHashSession } from "@/lib/supabase/consume-auth-hash";
 import { getBrowserAppOrigin } from "@/lib/app-base-url";
@@ -168,11 +169,13 @@ export default function LoginPage() {
         action: "Inicio de sesión",
         details: email,
       });
+      posthog.identify(user.id, { email, role: "admin" });
       router.push("/admin");
       router.refresh();
       return;
     }
     if (role === "client") {
+      posthog.identify(user.id, { email, role: "client" });
       router.push("/cliente");
       router.refresh();
       return;

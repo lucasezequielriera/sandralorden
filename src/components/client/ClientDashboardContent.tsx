@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import posthog from "posthog-js";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -29,6 +30,7 @@ export default function ClientDashboardContent({
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
+      posthog.reset();
       router.push("/login");
       router.refresh();
     } finally {

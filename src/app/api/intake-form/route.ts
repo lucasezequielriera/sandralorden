@@ -4,6 +4,7 @@ import { buildIntakeNotificationEmailHtml, type IntakeData } from "@/lib/email-t
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeField, sanitizeEmail, sanitizePhone, isHoneypotFilled } from "@/lib/sanitize";
 import { createServiceClient } from "@/lib/supabase/server";
+import PostHogClient from "@/lib/posthog-server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -91,6 +92,17 @@ export async function POST(request: NextRequest) {
     } catch (dbErr) {
       console.error("Supabase insert error (non-blocking):", dbErr instanceof Error ? dbErr.message : "unknown");
     }
+
+    const posthog = PostHogClient();
+    posthog.capture({
+      distinctId: email,
+      event: "lead_form_completed",
+      properties: {
+        service: sanitizedBody.service || undefined,
+        goal: [sanitizedBody.mejoraRendimiento, sanitizedBody.mejoraEstetica].filter(Boolean).join(" | ") || undefined,
+      },
+    });
+    await posthog.shutdown();
 
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const sandraEmail = process.env.SANDRA_EMAIL?.trim();

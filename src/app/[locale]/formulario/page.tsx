@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { m, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
+import posthog from "posthog-js";
 import { Link } from "@/i18n/navigation";
 
 const FOOD_KEY_TO_ES: Record<string, string> = {
@@ -82,6 +83,10 @@ function FormularioContent() {
   const [foodSelections, setFoodSelections] = useState<Record<string, "liked" | "disliked">>({});
 
   const toggleFood = (food: string) => {
+    if (!hasTrackedStart.current) {
+      hasTrackedStart.current = true;
+      posthog.capture("form_started");
+    }
     setFoodSelections((prev) => {
       const current = prev[food];
       const next = { ...prev };
@@ -92,7 +97,15 @@ function FormularioContent() {
     });
   };
 
-  const update = (field: string, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
+  const hasTrackedStart = useRef(false);
+
+  const update = (field: string, value: string) => {
+    if (!hasTrackedStart.current) {
+      hasTrackedStart.current = true;
+      posthog.capture("form_started");
+    }
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
