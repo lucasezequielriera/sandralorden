@@ -170,3 +170,35 @@ export async function getRevenueStats(days = 30): Promise<RevenueStats> {
   const row = (results[0] as [number | null, number]) ?? [0, 0];
   return { revenue: row[0] ?? 0, purchases: row[1] ?? 0 };
 }
+
+export type DailyCount = { date: string; count: number };
+
+async function getDailyCounts(event: string, days: number): Promise<DailyCount[]> {
+  const { results } = await runHogQLQuery(`
+    SELECT toDate(timestamp) AS day, count() AS count
+    FROM events
+    WHERE event = '${event}' AND timestamp > now() - INTERVAL ${days} DAY
+    GROUP BY day
+    ORDER BY day
+  `);
+
+  const countByDay = new Map((results as [string, number][]).map(([day, count]) => [day, count]));
+
+  const out: DailyCount[] = [];
+  const today = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    out.push({ date: key, count: countByDay.get(key) ?? 0 });
+  }
+  return out;
+}
+
+export async function getDailyPageviews(days = 30): Promise<DailyCount[]> {
+  return getDailyCounts("$pageview", days);
+}
+
+export async function getDailyLeads(days = 30): Promise<DailyCount[]> {
+  return getDailyCounts("lead_form_completed", days);
+}

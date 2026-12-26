@@ -6,6 +6,9 @@ import {
   getChannelFunnel,
   getFunnelStats,
   getRevenueStats,
+  getDailyPageviews,
+  getDailyLeads,
+  type DailyCount,
 } from "@/lib/posthog-query";
 
 const PAGE_NAMES: Record<string, string> = {
@@ -132,25 +135,99 @@ function ListCard({
   );
 }
 
+function formatDay(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+}
+
+function DailyBarChart({
+  title,
+  data,
+  color,
+}: {
+  title: string;
+  data: DailyCount[];
+  color: string;
+}) {
+  const max = Math.max(...data.map((d) => d.count), 1);
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+  const labelIndices = new Set([0, Math.floor((data.length - 1) / 2), data.length - 1]);
+
+  return (
+    <div className="bg-crema rounded-3xl p-5">
+      <div className="flex items-baseline justify-between mb-4">
+        <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">{title}</p>
+        <p className="text-sm font-medium text-warm-dark">{total}</p>
+      </div>
+      {total === 0 ? (
+        <p className="text-sm text-warm-gray-300">Sin datos todavía.</p>
+      ) : (
+        <>
+          <div className="flex items-end gap-[2px] h-20">
+            {data.map((d) => {
+              const heightPct = Math.max((d.count / max) * 100, d.count > 0 ? 6 : 3);
+              return (
+                <div
+                  key={d.date}
+                  title={`${formatDay(d.date)}: ${d.count}`}
+                  className="flex-1 min-w-0 max-w-[16px] rounded-t-[3px]"
+                  style={{ height: `${heightPct}%`, backgroundColor: d.count > 0 ? color : "var(--color-warm-gray-200)" }}
+                />
+              );
+            })}
+          </div>
+          <div className="flex gap-[2px] mt-1.5 relative h-3">
+            {data.map((d, i) => (
+              <span key={d.date} className="flex-1 min-w-0 max-w-[16px] relative">
+                {labelIndices.has(i) && (
+                  <span
+                    className={`absolute top-0 whitespace-nowrap text-[9px] text-warm-gray-300 ${
+                      i === 0 ? "left-0" : i === data.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"
+                    }`}
+                  >
+                    {formatDay(d.date)}
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default async function MetricasPage() {
   const DAYS = 30;
 
-  let overview, topPages, channels, channelFunnel, funnel, revenue, loadError: string | null = null;
+  let overview, topPages, channels, channelFunnel, funnel, revenue, dailyPageviews, dailyLeads, loadError: string | null = null;
 
   try {
-    [overview, topPages, channels, channelFunnel, funnel, revenue] = await Promise.all([
+    [overview, topPages, channels, channelFunnel, funnel, revenue, dailyPageviews, dailyLeads] = await Promise.all([
       getOverviewStats(DAYS),
       getTopPages(DAYS),
       getChannels(DAYS),
       getChannelFunnel(DAYS),
       getFunnelStats(DAYS),
       getRevenueStats(DAYS),
+      getDailyPageviews(DAYS),
+      getDailyLeads(DAYS),
     ]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "No se pudieron cargar las métricas.";
   }
 
-  if (loadError || !overview || !funnel || !revenue || !topPages || !channels || !channelFunnel) {
+  if (
+    loadError ||
+    !overview ||
+    !funnel ||
+    !revenue ||
+    !topPages ||
+    !channels ||
+    !channelFunnel ||
+    !dailyPageviews ||
+    !dailyLeads
+  ) {
     return (
       <AdminShell>
         <div className="max-w-xl">
@@ -219,6 +296,12 @@ export default async function MetricasPage() {
           caption={`${funnel.contactFormSubmitted} mensaje${funnel.contactFormSubmitted !== 1 ? "s" : ""} de contacto`}
           accent="#B85C7A"
         />
+      </div>
+
+      {/* Daily trend */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-6">
+        <DailyBarChart title="Visitas por día" data={dailyPageviews} color="#C07170" />
+        <DailyBarChart title="Formularios completados por día" data={dailyLeads} color="#1565A0" />
       </div>
 
       {/* Funnel */}
