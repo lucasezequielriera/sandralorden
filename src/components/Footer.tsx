@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import posthog from "posthog-js";
 import { Link } from "@/i18n/navigation";
 
 export default function Footer() {
@@ -30,6 +31,7 @@ export default function Footer() {
               href="https://www.instagram.com/sandralorden"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => posthog.capture("instagram_click", { account: "sandralorden", location: "footer" })}
               className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs text-warm-dark shadow-[0_8px_18px_-12px_rgba(61,44,44,0.45)] transition-all duration-300 hover:bg-rosa-200"
               aria-label={t("ariaIgPersonal")}
             >
@@ -42,6 +44,7 @@ export default function Footer() {
               href="https://www.instagram.com/sandralordenfit"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => posthog.capture("instagram_click", { account: "sandralordenfit", location: "footer" })}
               className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs text-warm-dark shadow-[0_8px_18px_-12px_rgba(61,44,44,0.45)] transition-all duration-300 hover:bg-rosa-200"
               aria-label={t("ariaIgPro")}
             >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { DailyCount } from "@/lib/posthog-query";
 
 function formatDay(iso: string) {
@@ -14,12 +14,14 @@ export default function DailyBarChart({
   color,
   unit,
   unitSingular,
+  toolbar,
 }: {
   title: string;
   data: DailyCount[];
   color: string;
   unit: string;
   unitSingular: string;
+  toolbar?: ReactNode;
 }) {
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -32,9 +34,12 @@ export default function DailyBarChart({
 
   return (
     <div className="bg-crema rounded-3xl p-5">
-      <div className="flex items-baseline justify-between gap-3 mb-4">
-        <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">{title}</p>
-        <p className="text-sm font-medium text-warm-dark text-right tabular-nums">
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">{title}</p>
+          {toolbar}
+        </div>
+        <p className="text-sm font-medium text-warm-dark text-right tabular-nums shrink-0">
           {activeDay ? `${formatDay(activeDay.date)} · ${activeDay.count} ${unitLabel(activeDay.count)}` : total}
         </p>
       </div>

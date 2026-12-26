@@ -39,25 +39,30 @@ async function runHogQLQuery(query: string): Promise<{ columns: string[]; result
 
 export type OverviewStats = {
   pageviews: number;
-  pageviewsPrev: number;
+  pageviewsPrevYear: number;
   visitors: number;
-  visitorsPrev: number;
+  visitorsPrevYear: number;
 };
 
 export async function getOverviewStats(days = 30): Promise<OverviewStats> {
   const { results } = await runHogQLQuery(`
     SELECT
       countIf(event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY) AS pageviews,
-      countIf(event = '$pageview' AND timestamp <= now() - INTERVAL ${days} DAY AND timestamp > now() - INTERVAL ${days * 2} DAY) AS pageviews_prev,
+      countIf(event = '$pageview' AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY AND timestamp <= now() - INTERVAL 1 YEAR) AS pageviews_prev_year,
       count(DISTINCT if(event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY, person_id, NULL)) AS visitors,
-      count(DISTINCT if(event = '$pageview' AND timestamp <= now() - INTERVAL ${days} DAY AND timestamp > now() - INTERVAL ${days * 2} DAY, person_id, NULL)) AS visitors_prev
+      count(DISTINCT if(event = '$pageview' AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY AND timestamp <= now() - INTERVAL 1 YEAR, person_id, NULL)) AS visitors_prev_year
     FROM events
-    WHERE timestamp > now() - INTERVAL ${days * 2} DAY
+    WHERE timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
       AND (event != '$pageview' OR (${EXCLUDE_INTERNAL_PATHS_SQL}))
   `);
 
   const row = (results[0] as number[]) ?? [0, 0, 0, 0];
-  return { pageviews: row[0] ?? 0, pageviewsPrev: row[1] ?? 0, visitors: row[2] ?? 0, visitorsPrev: row[3] ?? 0 };
+  return {
+    pageviews: row[0] ?? 0,
+    pageviewsPrevYear: row[1] ?? 0,
+    visitors: row[2] ?? 0,
+    visitorsPrevYear: row[3] ?? 0,
+  };
 }
 
 export type TopPage = { path: string; views: number };
@@ -104,26 +109,85 @@ export type FunnelStats = {
   checkoutStarted: number;
   purchaseCompleted: number;
   whatsappClicks: number;
+  whatsappClicksPrevYear: number;
+  instagramClicks: number;
+  instagramClicksPrevYear: number;
   contactFormSubmitted: number;
 };
 
 export async function getFunnelStats(days = 30): Promise<FunnelStats> {
-  const { results } = await runHogQLQuery(`
-    SELECT event, count(DISTINCT person_id) AS people
-    FROM events
-    WHERE event IN ('form_started', 'lead_form_completed', 'checkout_started', 'purchase_completed', 'whatsapp_click', 'contact_form_submitted')
-      AND timestamp > now() - INTERVAL ${days} DAY
-    GROUP BY event
-  `);
+  const [{ results }, prevYear] = await Promise.all([
+    runHogQLQuery(`
+      SELECT event, count(DISTINCT person_id) AS people
+      FROM events
+      WHERE event IN ('form_started', 'lead_form_completed', 'checkout_started', 'purchase_completed', 'whatsapp_click', 'instagram_click', 'contact_form_submitted')
+        AND timestamp > now() - INTERVAL ${days} DAY
+      GROUP BY event
+    `),
+    runHogQLQuery(`
+      SELECT event, count(DISTINCT person_id) AS people
+      FROM events
+      WHERE event IN ('whatsapp_click', 'instagram_click')
+        AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
+        AND timestamp <= now() - INTERVAL 1 YEAR
+      GROUP BY event
+    `),
+  ]);
 
   const map = new Map((results as [string, number][]).map(([event, people]) => [event, people]));
+  const prevYearMap = new Map((prevYear.results as [string, number][]).map(([event, people]) => [event, people]));
   return {
     formStarted: map.get("form_started") ?? 0,
     leadFormCompleted: map.get("lead_form_completed") ?? 0,
     checkoutStarted: map.get("checkout_started") ?? 0,
     purchaseCompleted: map.get("purchase_completed") ?? 0,
     whatsappClicks: map.get("whatsapp_click") ?? 0,
+    whatsappClicksPrevYear: prevYearMap.get("whatsapp_click") ?? 0,
+    instagramClicks: map.get("instagram_click") ?? 0,
+    instagramClicksPrevYear: prevYearMap.get("instagram_click") ?? 0,
     contactFormSubmitted: map.get("contact_form_submitted") ?? 0,
+  };
+}
+
+export type FormLinkClicks = {
+  instagram: number;
+  instagramPrevYear: number;
+  whatsapp: number;
+  whatsappPrevYear: number;
+};
+
+const FORMULARIO_PATH_SQL = `(startsWith(properties.$pathname, '/formulario') OR startsWith(properties.$pathname, '/en/formulario'))`;
+
+export async function getFormLinkClicks(days = 30): Promise<FormLinkClicks> {
+  const [{ results }, prevYear] = await Promise.all([
+    runHogQLQuery(`
+      SELECT properties.utm_source AS source, count() AS clicks
+      FROM events
+      WHERE event = '$pageview'
+        AND timestamp > now() - INTERVAL ${days} DAY
+        AND ${FORMULARIO_PATH_SQL}
+        AND properties.utm_source IN ('instagram', 'whatsapp')
+      GROUP BY source
+    `),
+    runHogQLQuery(`
+      SELECT properties.utm_source AS source, count() AS clicks
+      FROM events
+      WHERE event = '$pageview'
+        AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
+        AND timestamp <= now() - INTERVAL 1 YEAR
+        AND ${FORMULARIO_PATH_SQL}
+        AND properties.utm_source IN ('instagram', 'whatsapp')
+      GROUP BY source
+    `),
+  ]);
+
+  const map = new Map((results as [string, number][]).map(([source, clicks]) => [source, clicks]));
+  const prevYearMap = new Map((prevYear.results as [string, number][]).map(([source, clicks]) => [source, clicks]));
+  return {
+    instagram: map.get("instagram") ?? 0,
+    instagramPrevYear: prevYearMap.get("instagram") ?? 0,
+    whatsapp: map.get("whatsapp") ?? 0,
+    whatsappPrevYear: prevYearMap.get("whatsapp") ?? 0,
   };
 }
 
@@ -168,48 +232,94 @@ export async function getChannelFunnel(days = 30): Promise<ChannelFunnel[]> {
   }));
 }
 
-export type RevenueStats = { revenue: number; purchases: number };
+export type RevenueStats = {
+  revenue: number;
+  purchases: number;
+  revenuePrevYear: number;
+  purchasesPrevYear: number;
+};
 
 export async function getRevenueStats(days = 30): Promise<RevenueStats> {
   const { results } = await runHogQLQuery(`
-    SELECT sum(toFloat(properties.revenue)) AS revenue, count() AS purchases
+    SELECT
+      sumIf(toFloat(properties.revenue), timestamp > now() - INTERVAL ${days} DAY) AS revenue,
+      countIf(timestamp > now() - INTERVAL ${days} DAY) AS purchases,
+      sumIf(toFloat(properties.revenue), timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY AND timestamp <= now() - INTERVAL 1 YEAR) AS revenue_prev_year,
+      countIf(timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY AND timestamp <= now() - INTERVAL 1 YEAR) AS purchases_prev_year
     FROM events
-    WHERE event = 'purchase_completed' AND timestamp > now() - INTERVAL ${days} DAY
+    WHERE event = 'purchase_completed'
+      AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
   `);
 
-  const row = (results[0] as [number | null, number]) ?? [0, 0];
-  return { revenue: row[0] ?? 0, purchases: row[1] ?? 0 };
+  const row = (results[0] as [number | null, number, number | null, number]) ?? [0, 0, 0, 0];
+  return {
+    revenue: row[0] ?? 0,
+    purchases: row[1] ?? 0,
+    revenuePrevYear: row[2] ?? 0,
+    purchasesPrevYear: row[3] ?? 0,
+  };
 }
 
 export type DailyCount = { date: string; count: number };
 
-async function getDailyCounts(event: string, days: number, excludeInternalPaths = false): Promise<DailyCount[]> {
+function formatLocalDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function assertIsoDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error("Fecha inválida");
+  }
+}
+
+async function getDailyCountsRange(
+  event: string,
+  start: string,
+  end: string,
+  excludeInternalPaths = false
+): Promise<DailyCount[]> {
+  assertIsoDate(start);
+  assertIsoDate(end);
+
   const { results } = await runHogQLQuery(`
     SELECT toDate(timestamp) AS day, count() AS count
     FROM events
-    WHERE event = '${event}' AND timestamp > now() - INTERVAL ${days} DAY
+    WHERE event = '${event}'
+      AND timestamp >= toDateTime('${start} 00:00:00')
+      AND timestamp < toDateTime('${end} 00:00:00') + INTERVAL 1 DAY
       ${excludeInternalPaths ? `AND ${EXCLUDE_INTERNAL_PATHS_SQL}` : ""}
     GROUP BY day
     ORDER BY day
   `);
 
-  const countByDay = new Map((results as [string, number][]).map(([day, count]) => [day, count]));
+  const countByDay = new Map(
+    (results as [string, number][]).map(([day, count]) => [String(day).slice(0, 10), count])
+  );
 
   const out: DailyCount[] = [];
-  const today = new Date();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
+  const cursor = new Date(`${start}T00:00:00`);
+  const last = new Date(`${end}T00:00:00`);
+  while (cursor <= last) {
+    const key = formatLocalDate(cursor);
     out.push({ date: key, count: countByDay.get(key) ?? 0 });
+    cursor.setDate(cursor.getDate() + 1);
   }
   return out;
 }
 
-export async function getDailyPageviews(days = 30): Promise<DailyCount[]> {
-  return getDailyCounts("$pageview", days, true);
+export function getMetricsMonthRange(monthsBack = 11) {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth() - monthsBack, 1);
+  return { start: formatLocalDate(start), end: formatLocalDate(today) };
 }
 
-export async function getDailyLeads(days = 30): Promise<DailyCount[]> {
-  return getDailyCounts("lead_form_completed", days);
+export async function getDailyPageviewsRange(start: string, end: string): Promise<DailyCount[]> {
+  return getDailyCountsRange("$pageview", start, end, true);
+}
+
+export async function getDailyLeadsRange(start: string, end: string): Promise<DailyCount[]> {
+  return getDailyCountsRange("lead_form_completed", start, end);
 }

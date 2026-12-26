@@ -1,5 +1,5 @@
 import AdminShell from "@/components/admin/AdminShell";
-import DailyBarChart from "@/components/admin/DailyBarChart";
+import MonthlyDailyCharts from "@/components/admin/MonthlyDailyCharts";
 import {
   getOverviewStats,
   getTopPages,
@@ -7,8 +7,10 @@ import {
   getChannelFunnel,
   getFunnelStats,
   getRevenueStats,
-  getDailyPageviews,
-  getDailyLeads,
+  getFormLinkClicks,
+  getDailyPageviewsRange,
+  getDailyLeadsRange,
+  getMetricsMonthRange,
 } from "@/lib/posthog-query";
 
 const PAGE_NAMES: Record<string, string> = {
@@ -26,30 +28,66 @@ function pageLabel(path: string) {
   return PAGE_NAMES[clean] ?? path;
 }
 
-function trend(current: number, prev: number) {
-  if (prev === 0) return current > 0 ? "nuevo" : "—";
+function yearTrend(current: number, prev: number) {
+  if (prev === 0 && current === 0) {
+    return { direction: null, label: "—", tone: "text-warm-gray-300" };
+  }
+  if (prev === 0) {
+    return { direction: "up" as const, label: "+100% vs. año pasado", tone: "text-[#3D6B4F]" };
+  }
   const pct = Math.round(((current - prev) / prev) * 100);
-  return `${pct >= 0 ? "+" : ""}${pct}%`;
+  if (pct > 0) return { direction: "up" as const, label: `+${pct}% vs. año pasado`, tone: "text-[#3D6B4F]" };
+  if (pct < 0) return { direction: "down" as const, label: `${pct}% vs. año pasado`, tone: "text-[#8C4A47]" };
+  return { direction: null, label: "0% vs. año pasado", tone: "text-warm-gray-300" };
 }
 
-function trendTone(current: number, prev: number) {
-  if (prev === 0) return current > 0 ? "text-[#3D6B4F]" : "text-warm-gray-300";
-  return current >= prev ? "text-[#3D6B4F]" : "text-[#8C4A47]";
+function TrendArrow({ direction }: { direction: "up" | "down" }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="w-3.5 h-3.5 shrink-0"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {direction === "up" ? (
+        <path d="M8 13V3M8 3L4 7M8 3l4 4" />
+      ) : (
+        <path d="M8 3v10M8 13l-4-4M8 13l4-4" />
+      )}
+    </svg>
+  );
+}
+
+function mergeTopPages(pages: { path: string; views: number }[]) {
+  const totals = new Map<string, number>();
+  for (const page of pages) {
+    const label = pageLabel(page.path);
+    totals.set(label, (totals.get(label) ?? 0) + page.views);
+  }
+  return [...totals.entries()]
+    .map(([label, value]) => ({ label, value }))
+    .sort((a, b) => b.value - a.value);
 }
 
 function StatCard({
   label,
   value,
   caption,
-  captionClassName,
+  trend,
   accent,
 }: {
   label: string;
   value: string;
   caption?: string;
-  captionClassName?: string;
+  trend?: { current: number; prev: number };
   accent: string;
 }) {
+  const comparison = trend ? yearTrend(trend.current, trend.prev) : null;
+
   return (
     <div className="relative overflow-hidden bg-crema rounded-3xl p-5">
       <div
@@ -60,7 +98,13 @@ function StatCard({
       <p className="text-2xl font-[family-name:var(--font-display)] italic text-warm-dark mt-1.5 leading-none">
         {value}
       </p>
-      {caption && <p className={`text-[10px] mt-2 ${captionClassName ?? "text-warm-gray-300"}`}>{caption}</p>}
+      {comparison && (
+        <p className={`text-[11px] mt-2 flex items-center gap-1 whitespace-nowrap ${comparison.tone}`}>
+          {comparison.direction && <TrendArrow direction={comparison.direction} />}
+          <span>{comparison.label}</span>
+        </p>
+      )}
+      {caption && <p className="text-[10px] mt-1 text-warm-gray-300">{caption}</p>}
     </div>
   );
 }
@@ -115,8 +159,8 @@ function ListCard({
         <p className="text-sm text-warm-gray-300">{emptyLabel}</p>
       ) : (
         <div className="space-y-3">
-          {rows.map((row) => (
-            <div key={row.label}>
+          {rows.map((row, index) => (
+            <div key={`${row.label}-${index}`}>
               <div className="flex items-center justify-between mb-1">
                 <p className="text-sm text-warm-dark truncate pr-2">{row.label}</p>
                 <span className="text-sm font-medium text-warm-gray-400 shrink-0">{row.value}</span>
@@ -138,18 +182,20 @@ function ListCard({
 export default async function MetricasPage() {
   const DAYS = 30;
 
-  let overview, topPages, channels, channelFunnel, funnel, revenue, dailyPageviews, dailyLeads, loadError: string | null = null;
+  const monthRange = getMetricsMonthRange();
+  let overview, topPages, channels, channelFunnel, funnel, revenue, formLinkClicks, dailyPageviews, dailyLeads, loadError: string | null = null;
 
   try {
-    [overview, topPages, channels, channelFunnel, funnel, revenue, dailyPageviews, dailyLeads] = await Promise.all([
+    [overview, topPages, channels, channelFunnel, funnel, revenue, formLinkClicks, dailyPageviews, dailyLeads] = await Promise.all([
       getOverviewStats(DAYS),
       getTopPages(DAYS),
       getChannels(DAYS),
       getChannelFunnel(DAYS),
       getFunnelStats(DAYS),
       getRevenueStats(DAYS),
-      getDailyPageviews(DAYS),
-      getDailyLeads(DAYS),
+      getFormLinkClicks(DAYS),
+      getDailyPageviewsRange(monthRange.start, monthRange.end),
+      getDailyLeadsRange(monthRange.start, monthRange.end),
     ]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "No se pudieron cargar las métricas.";
@@ -163,6 +209,7 @@ export default async function MetricasPage() {
     !topPages ||
     !channels ||
     !channelFunnel ||
+    !formLinkClicks ||
     !dailyPageviews ||
     !dailyLeads
   ) {
@@ -211,36 +258,54 @@ export default async function MetricasPage() {
         <StatCard
           label="Visitas"
           value={String(overview.pageviews)}
-          caption={`${trend(overview.pageviews, overview.pageviewsPrev)} vs. período anterior`}
-          captionClassName={trendTone(overview.pageviews, overview.pageviewsPrev)}
+          trend={{ current: overview.pageviews, prev: overview.pageviewsPrevYear }}
           accent="#A8D5BA"
         />
         <StatCard
           label="Visitantes únicos"
           value={String(overview.visitors)}
-          caption={`${trend(overview.visitors, overview.visitorsPrev)} vs. período anterior`}
-          captionClassName={trendTone(overview.visitors, overview.visitorsPrev)}
+          trend={{ current: overview.visitors, prev: overview.visitorsPrevYear }}
           accent="#C9A88E"
         />
         <StatCard
           label="Ingresos"
           value={`${revenue.revenue.toFixed(0)}€`}
+          trend={{ current: revenue.revenue, prev: revenue.revenuePrevYear }}
           caption={`${revenue.purchases} compra${revenue.purchases !== 1 ? "s" : ""}`}
           accent="#F2B8B5"
         />
         <StatCard
-          label="Clics en WhatsApp"
+          label="Botón de WhatsApp"
           value={String(funnel.whatsappClicks)}
+          trend={{ current: funnel.whatsappClicks, prev: funnel.whatsappClicksPrevYear }}
           caption={`${funnel.contactFormSubmitted} mensaje${funnel.contactFormSubmitted !== 1 ? "s" : ""} de contacto`}
           accent="#B85C7A"
+        />
+        <StatCard
+          label="Clics en Instagram"
+          value={String(funnel.instagramClicks)}
+          trend={{ current: funnel.instagramClicks, prev: funnel.instagramClicksPrevYear }}
+          caption="clics al perfil de IG"
+          accent="#D4908F"
+        />
+        <StatCard
+          label="Clics en form de IG"
+          value={String(formLinkClicks.instagram)}
+          trend={{ current: formLinkClicks.instagram, prev: formLinkClicks.instagramPrevYear }}
+          caption="link con utm_source=instagram"
+          accent="#A88B73"
+        />
+        <StatCard
+          label="Clics en form de WP"
+          value={String(formLinkClicks.whatsapp)}
+          trend={{ current: formLinkClicks.whatsapp, prev: formLinkClicks.whatsappPrevYear }}
+          caption="link con utm_source=whatsapp"
+          accent="#1565A0"
         />
       </div>
 
       {/* Daily trend */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-6">
-        <DailyBarChart title="Visitas por día" data={dailyPageviews} color="#C07170" unit="visitas" unitSingular="visita" />
-        <DailyBarChart title="Formularios completados por día" data={dailyLeads} color="#1565A0" unit="formularios" unitSingular="formulario" />
-      </div>
+      <MonthlyDailyCharts pageviews={dailyPageviews} leads={dailyLeads} />
 
       {/* Funnel */}
       <div className="bg-crema rounded-3xl p-5 mb-6">
@@ -280,7 +345,7 @@ export default async function MetricasPage() {
         <ListCard
           title="Páginas más vistas"
           emptyLabel="Sin datos todavía."
-          rows={topPages.map((p) => ({ label: pageLabel(p.path), value: p.views }))}
+          rows={mergeTopPages(topPages)}
         />
         <ListCard
           title="De dónde vienen"
