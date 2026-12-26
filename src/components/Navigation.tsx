@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { useTranslations, useLocale } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
+import { trackFormCta } from "@/lib/track-form-cta";
 
 type HashNavLink = { type: "hash"; hash: string; label: string };
 type RouteNavLink = { type: "route"; href: "/media-kit" | "/servicios"; label: string };
@@ -222,6 +223,7 @@ export default function Navigation() {
           <div className="ml-auto hidden items-center md:flex">
             <Link
               href="/formulario"
+              onClick={() => trackFormCta("nav")}
               className="inline-flex cursor-pointer items-center rounded-full bg-rosa-400 px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_-14px_rgba(184,92,122,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-rosa-500 hover:shadow-lg lg:px-6"
             >
               {t("cta")}
@@ -309,7 +311,10 @@ export default function Navigation() {
               ))}
               <Link
                 href="/formulario"
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={() => {
+                  trackFormCta("nav_mobile");
+                  setIsMobileMenuOpen(false);
+                }}
                 className="mt-1 inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-rosa-400 px-4 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_-14px_rgba(184,92,122,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-rosa-500 hover:shadow-lg md:hidden"
               >
                 {t("cta")}

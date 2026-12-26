@@ -119,6 +119,38 @@ body {
   }
 }
 
+/* Form page: glass cards, progress shine, video vignette */
+.form-shell-vignette {
+  background:
+    radial-gradient(ellipse 78% 58% at 50% 12%, rgba(255, 250, 247, 0.16), transparent 64%),
+    linear-gradient(180deg, rgba(61, 44, 44, 0.16), rgba(61, 44, 44, 0.4));
+}
+
+.form-glass {
+  background: color-mix(in srgb, var(--color-crema) 94%, white);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.form-progress-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.form-progress-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: form-progress-shine 2.6s ease-in-out infinite;
+}
+
+@keyframes form-progress-shine {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(240%); }
+}
+
 /* Prevent horizontal overflow on mobile */
 html, body {
   overflow-x: hidden;

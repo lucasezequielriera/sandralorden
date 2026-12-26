@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { MEDIA_LOGOS } from "@/lib/press-items";
+import { trackFormCta } from "@/lib/track-form-cta";
 
 const videoStyle: React.CSSProperties = {
   position: "absolute",
@@ -99,6 +100,7 @@ export default function Hero() {
           >
             <Link
               href="/formulario"
+              onClick={() => trackFormCta("hero")}
               className="inline-flex cursor-pointer items-center justify-center rounded-full bg-rosa-400 px-7 py-3.5 text-sm font-bold uppercase tracking-[0.12em] text-white shadow-[0_12px_28px_-14px_rgba(184,92,122,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-rosa-500 hover:shadow-lg"
             >
               {t("ctaPrimary")}

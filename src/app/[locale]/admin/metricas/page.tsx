@@ -8,6 +8,8 @@ import {
   getFunnelStats,
   getRevenueStats,
   getFormLinkClicks,
+  getFormCtaClicks,
+  getLandingConversion,
   getDailyPageviewsRange,
   getDailyLeadsRange,
   getMetricsMonthRange,
@@ -62,6 +64,26 @@ function TrendArrow({ direction }: { direction: "up" | "down" }) {
   );
 }
 
+function formSendRate(people: number, sent: number) {
+  if (people <= 0) return "0% enviaron";
+  return `${Math.round((sent / people) * 100)}% enviaron`;
+}
+
+function formDeviceLabel(mobile: number, desktop: number) {
+  const mobileText = mobile === 1 ? "1 móvil" : `${mobile} móvil`;
+  const desktopText = desktop === 1 ? "1 escritorio" : `${desktop} escritorio`;
+  return `${mobileText} · ${desktopText}`;
+}
+
+function formOutcomeLabel(people: number, started: number, sent: number, mobile: number, desktop: number) {
+  const openedOnly = Math.max(people - started, 0);
+  const startedNotSent = Math.max(started - sent, 0);
+  const openedText = openedOnly === 1 ? "1 sin escribir" : `${openedOnly} sin escribir`;
+  const startedText = startedNotSent === 1 ? "1 empezó sin enviar" : `${startedNotSent} empezaron sin enviar`;
+  const sentText = sent === 1 ? "1 envió" : `${sent} enviaron`;
+  return `${formSendRate(people, sent)}\n${openedText}\n${startedText}\n${sentText}\n${formDeviceLabel(mobile, desktop)}`;
+}
+
 function mergeTopPages(pages: { path: string; views: number }[]) {
   const totals = new Map<string, number>();
   for (const page of pages) {
@@ -77,12 +99,14 @@ function StatCard({
   label,
   value,
   caption,
+  detail,
   trend,
   accent,
 }: {
   label: string;
   value: string;
   caption?: string;
+  detail?: string;
   trend?: { current: number; prev: number };
   accent: string;
 }) {
@@ -105,6 +129,7 @@ function StatCard({
         </p>
       )}
       {caption && <p className="text-[10px] mt-1 text-warm-gray-300">{caption}</p>}
+      {detail && <p className="text-[10px] mt-1 text-warm-gray-400 whitespace-pre-line">{detail}</p>}
     </div>
   );
 }
@@ -183,10 +208,10 @@ export default async function MetricasPage() {
   const DAYS = 30;
 
   const monthRange = getMetricsMonthRange();
-  let overview, topPages, channels, channelFunnel, funnel, revenue, formLinkClicks, dailyPageviews, dailyLeads, loadError: string | null = null;
+  let overview, topPages, channels, channelFunnel, funnel, revenue, formLinkClicks, formCtaClicks, landingConversion, dailyPageviews, dailyLeads, loadError: string | null = null;
 
   try {
-    [overview, topPages, channels, channelFunnel, funnel, revenue, formLinkClicks, dailyPageviews, dailyLeads] = await Promise.all([
+    [overview, topPages, channels, channelFunnel, funnel, revenue, formLinkClicks, formCtaClicks, landingConversion, dailyPageviews, dailyLeads] = await Promise.all([
       getOverviewStats(DAYS),
       getTopPages(DAYS),
       getChannels(DAYS),
@@ -194,6 +219,8 @@ export default async function MetricasPage() {
       getFunnelStats(DAYS),
       getRevenueStats(DAYS),
       getFormLinkClicks(DAYS),
+      getFormCtaClicks(DAYS),
+      getLandingConversion(DAYS),
       getDailyPageviewsRange(monthRange.start, monthRange.end),
       getDailyLeadsRange(monthRange.start, monthRange.end),
     ]);
@@ -210,6 +237,8 @@ export default async function MetricasPage() {
     !channels ||
     !channelFunnel ||
     !formLinkClicks ||
+    !formCtaClicks ||
+    !landingConversion ||
     !dailyPageviews ||
     !dailyLeads
   ) {
@@ -249,7 +278,7 @@ export default async function MetricasPage() {
           <h2 className="font-[family-name:var(--font-display)] italic text-2xl sm:text-3xl font-light text-warm-dark">
             Métricas
           </h2>
-          <p className="text-[11px] text-warm-gray-300 mt-1">Últimos {DAYS} días · datos de PostHog</p>
+          <p className="text-[11px] text-warm-gray-300 mt-1">Últimos {DAYS} días · sin visitas locales</p>
         </div>
       </div>
 
@@ -293,6 +322,7 @@ export default async function MetricasPage() {
           value={String(formLinkClicks.instagram)}
           trend={{ current: formLinkClicks.instagram, prev: formLinkClicks.instagramPrevYear }}
           caption="link con utm_source=instagram"
+          detail={formOutcomeLabel(formLinkClicks.instagramPeople, formLinkClicks.instagramStarted, formLinkClicks.instagramSent, formLinkClicks.instagramMobile, formLinkClicks.instagramDesktop)}
           accent="#A88B73"
         />
         <StatCard
@@ -300,8 +330,73 @@ export default async function MetricasPage() {
           value={String(formLinkClicks.whatsapp)}
           trend={{ current: formLinkClicks.whatsapp, prev: formLinkClicks.whatsappPrevYear }}
           caption="link con utm_source=whatsapp"
+          detail={formOutcomeLabel(formLinkClicks.whatsappPeople, formLinkClicks.whatsappStarted, formLinkClicks.whatsappSent, formLinkClicks.whatsappMobile, formLinkClicks.whatsappDesktop)}
           accent="#1565A0"
         />
+        <StatCard
+          label="Clics en form de Facebook"
+          value={String(formLinkClicks.facebook)}
+          trend={{ current: formLinkClicks.facebook, prev: formLinkClicks.facebookPrevYear }}
+          caption="enlace de Facebook o fbclid"
+          detail={formOutcomeLabel(formLinkClicks.facebookPeople, formLinkClicks.facebookStarted, formLinkClicks.facebookSent, formLinkClicks.facebookMobile, formLinkClicks.facebookDesktop)}
+          accent="#1877F2"
+        />
+        <StatCard
+          label="Clics en form de web"
+          value={String(formLinkClicks.web)}
+          trend={{ current: formLinkClicks.web, prev: formLinkClicks.webPrevYear }}
+          caption="entradas al formulario desde la web"
+          detail={formOutcomeLabel(formLinkClicks.webPeople, formLinkClicks.webStarted, formLinkClicks.webSent, formLinkClicks.webMobile, formLinkClicks.webDesktop)}
+          accent="#C07170"
+        />
+      </div>
+
+      <div className="mb-6">
+        <ListCard
+          title="Botones al formulario"
+          emptyLabel="Sin datos todavía."
+          rows={[
+            { label: "Portada", value: formCtaClicks.hero },
+            { label: "Menú", value: formCtaClicks.nav },
+            { label: "Menú móvil", value: formCtaClicks.navMobile },
+            { label: "Landing · arriba", value: formCtaClicks.landingHero },
+            { label: "Landing · precio", value: formCtaClicks.landingPrice },
+            { label: "Landing · abajo", value: formCtaClicks.landingFinal },
+            { label: "Landing · botón fijo", value: formCtaClicks.landingSticky },
+          ]}
+        />
+        <p className="text-[10px] text-warm-gray-300 mt-2 px-1">
+          {formCtaClicks.total} {formCtaClicks.total === 1 ? "clic" : "clics"} · {formCtaClicks.people} {formCtaClicks.people === 1 ? "persona" : "personas"}
+        </p>
+      </div>
+
+      <div className="bg-crema rounded-3xl p-5 mb-6">
+        <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em] mb-4">
+          Landing 90 días
+        </p>
+        <div className="space-y-4">
+          <FunnelRow
+            label="Visitaron la landing"
+            value={landingConversion.people}
+            max={Math.max(landingConversion.people, landingConversion.ctaPeople, landingConversion.formPeople, 1)}
+            conversionFromPrev={null}
+          />
+          <FunnelRow
+            label="Pulsaron un botón"
+            value={landingConversion.ctaPeople}
+            max={Math.max(landingConversion.people, landingConversion.ctaPeople, landingConversion.formPeople, 1)}
+            conversionFromPrev={convRate(landingConversion.ctaPeople, landingConversion.people)}
+          />
+          <FunnelRow
+            label="Llegaron al formulario"
+            value={landingConversion.formPeople}
+            max={Math.max(landingConversion.people, landingConversion.ctaPeople, landingConversion.formPeople, 1)}
+            conversionFromPrev={convRate(landingConversion.formPeople, landingConversion.ctaPeople)}
+          />
+        </div>
+        <p className="text-[10px] text-warm-gray-300 mt-3">
+          {landingConversion.views} {landingConversion.views === 1 ? "visita" : "visitas"} · {landingConversion.people} {landingConversion.people === 1 ? "persona" : "personas"}
+        </p>
       </div>
 
       {/* Daily trend */}

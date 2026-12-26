@@ -6,6 +6,7 @@ import posthog from "posthog-js";
 import { m, useReducedMotion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { trackFormCta } from "@/lib/track-form-cta";
 import { PREMIUM_90_TOTAL_EUR } from "@/lib/premium-90-invoices";
 import {
   LANDING_COVERAGE_HIGHLIGHTS,
@@ -59,8 +60,9 @@ export default function PremiumLanding() {
     trackFunnel("landing_premium_view", locale);
   }, [locale]);
 
-  const onCta = useCallback(() => {
+  const onCta = useCallback((location: "landing_hero" | "landing_price" | "landing_final" | "landing_sticky") => {
     trackFunnel("landing_premium_cta", locale);
+    trackFormCta(location);
   }, [locale]);
 
   const fade = reduceMotion
@@ -150,7 +152,7 @@ export default function PremiumLanding() {
             >
               <Link
                 href={FORM_LINK}
-                onClick={onCta}
+                onClick={() => onCta("landing_hero")}
                 className="inline-flex w-full sm:w-auto min-h-[52px] items-center justify-center rounded-full bg-warm-dark px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-warm-dark/15 hover:bg-warm-gray-500 hover:shadow-xl transition-all hover:-translate-y-0.5"
               >
                 {t("ctaPrimary")}
@@ -418,7 +420,7 @@ export default function PremiumLanding() {
               </p>
               <Link
                 href={FORM_LINK}
-                onClick={onCta}
+                onClick={() => onCta("landing_price")}
                 className="inline-flex w-full min-h-[52px] items-center justify-center rounded-full bg-warm-dark px-6 py-3.5 text-sm font-semibold text-white hover:bg-warm-gray-500 transition-colors shadow-md"
               >
                 {t("priceCta")}
@@ -443,7 +445,7 @@ export default function PremiumLanding() {
             <m.div {...fade}>
               <Link
                 href={FORM_LINK}
-                onClick={onCta}
+                onClick={() => onCta("landing_final")}
                 className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-white px-8 py-3.5 text-sm font-semibold text-warm-dark hover:bg-rosa-50 transition-colors"
               >
                 {t("ctaPrimary")}
@@ -475,7 +477,7 @@ export default function PremiumLanding() {
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-warm-gray-200/80 bg-crema/95 backdrop-blur-md p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
         <Link
           href={FORM_LINK}
-          onClick={onCta}
+          onClick={() => onCta("landing_sticky")}
           className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-warm-dark text-sm font-semibold text-white"
         >
           {t("ctaSticky")}

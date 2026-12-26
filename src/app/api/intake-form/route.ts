@@ -20,6 +20,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
+    const formSource =
+      body.formSource === "instagram" || body.formSource === "whatsapp" || body.formSource === "facebook"
+        ? body.formSource
+        : "web";
+
     const name = sanitizeField(body.name, 100);
     const email = sanitizeEmail(body.email);
     const phone = sanitizePhone(body.phone);
@@ -30,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     const sanitizedBody: Record<string, string> = {};
     for (const [key, value] of Object.entries(body)) {
-      if (key === "_hp") continue;
+      if (key === "_hp" || key === "formSource") continue;
       sanitizedBody[key] = typeof value === "string" ? sanitizeField(value, 2000) : String(value ?? "");
     }
     sanitizedBody.name = name;
@@ -100,6 +105,7 @@ export async function POST(request: NextRequest) {
       properties: {
         service: sanitizedBody.service || undefined,
         goal: [sanitizedBody.mejoraRendimiento, sanitizedBody.mejoraEstetica].filter(Boolean).join(" | ") || undefined,
+        source: formSource,
       },
     });
     await posthog.shutdown();

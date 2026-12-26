@@ -4,6 +4,12 @@ const EXCLUDE_INTERNAL_PATHS_SQL = INTERNAL_PATH_PREFIXES.map(
   (prefix) => `NOT startsWith(properties.$pathname, '${prefix}')`
 ).join(" AND ");
 
+const EXCLUDE_LOCALHOST_SQL = `(
+  coalesce(properties.$host, '') NOT LIKE '%localhost%'
+  AND coalesce(properties.$host, '') NOT LIKE '127.0.0.1%'
+  AND coalesce(properties.$current_url, '') NOT LIKE '%localhost%'
+)`;
+
 function getApiHost(): string {
   const ingestHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
   return ingestHost.replace(".i.posthog.com", ".posthog.com");
@@ -53,6 +59,7 @@ export async function getOverviewStats(days = 30): Promise<OverviewStats> {
       count(DISTINCT if(event = '$pageview' AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY AND timestamp <= now() - INTERVAL 1 YEAR, person_id, NULL)) AS visitors_prev_year
     FROM events
     WHERE timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
+      AND ${EXCLUDE_LOCALHOST_SQL}
       AND (event != '$pageview' OR (${EXCLUDE_INTERNAL_PATHS_SQL}))
   `);
 
@@ -73,6 +80,7 @@ export async function getTopPages(days = 30, limit = 6): Promise<TopPage[]> {
     FROM events
     WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY AND properties.$pathname IS NOT NULL
       AND ${EXCLUDE_INTERNAL_PATHS_SQL}
+      AND ${EXCLUDE_LOCALHOST_SQL}
     GROUP BY path
     ORDER BY views DESC
     LIMIT ${limit}
@@ -95,6 +103,7 @@ export async function getChannels(days = 30, limit = 6): Promise<ChannelStat[]> 
     FROM events
     WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY
       AND ${EXCLUDE_INTERNAL_PATHS_SQL}
+      AND ${EXCLUDE_LOCALHOST_SQL}
     GROUP BY source
     ORDER BY visits DESC
     LIMIT ${limit}
@@ -122,6 +131,7 @@ export async function getFunnelStats(days = 30): Promise<FunnelStats> {
       FROM events
       WHERE event IN ('form_started', 'lead_form_completed', 'checkout_started', 'purchase_completed', 'whatsapp_click', 'instagram_click', 'contact_form_submitted')
         AND timestamp > now() - INTERVAL ${days} DAY
+        AND ${EXCLUDE_LOCALHOST_SQL}
       GROUP BY event
     `),
     runHogQLQuery(`
@@ -130,6 +140,7 @@ export async function getFunnelStats(days = 30): Promise<FunnelStats> {
       WHERE event IN ('whatsapp_click', 'instagram_click')
         AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
         AND timestamp <= now() - INTERVAL 1 YEAR
+        AND ${EXCLUDE_LOCALHOST_SQL}
       GROUP BY event
     `),
   ]);
@@ -152,42 +163,135 @@ export async function getFunnelStats(days = 30): Promise<FunnelStats> {
 export type FormLinkClicks = {
   instagram: number;
   instagramPrevYear: number;
+  instagramPeople: number;
+  instagramStarted: number;
+  instagramSent: number;
+  instagramMobile: number;
+  instagramDesktop: number;
   whatsapp: number;
   whatsappPrevYear: number;
+  whatsappPeople: number;
+  whatsappStarted: number;
+  whatsappSent: number;
+  whatsappMobile: number;
+  whatsappDesktop: number;
+  web: number;
+  webPrevYear: number;
+  webPeople: number;
+  webStarted: number;
+  webSent: number;
+  webMobile: number;
+  webDesktop: number;
+  facebook: number;
+  facebookPrevYear: number;
+  facebookPeople: number;
+  facebookStarted: number;
+  facebookSent: number;
+  facebookMobile: number;
+  facebookDesktop: number;
 };
 
 const FORMULARIO_PATH_SQL = `(startsWith(properties.$pathname, '/formulario') OR startsWith(properties.$pathname, '/en/formulario'))`;
+const FACEBOOK_FORM_CLICK_SQL = `((properties.utm_source IN ('facebook', 'fb', 'meta') OR properties.$current_url LIKE '%fbclid=%') AND (properties.utm_source IS NULL OR properties.utm_source = '' OR properties.utm_source NOT IN ('instagram', 'whatsapp')))`;
+const WEB_FORM_CLICK_SQL = `((properties.utm_source IS NULL OR properties.utm_source = '' OR properties.utm_source NOT IN ('instagram', 'whatsapp')) AND NOT ${FACEBOOK_FORM_CLICK_SQL})`;
+const FORM_SOURCE_SQL = `coalesce(nullIf(properties.source, ''), nullIf(properties.utm_source, ''))`;
 
 export async function getFormLinkClicks(days = 30): Promise<FormLinkClicks> {
-  const [{ results }, prevYear] = await Promise.all([
+  const [{ results }, started, prevYear, sent] = await Promise.all([
     runHogQLQuery(`
-      SELECT properties.utm_source AS source, count() AS clicks
+      SELECT
+        countIf(properties.utm_source = 'instagram') AS instagram,
+        countIf(properties.utm_source = 'whatsapp') AS whatsapp,
+        countIf(${WEB_FORM_CLICK_SQL}) AS web,
+        countIf(${FACEBOOK_FORM_CLICK_SQL}) AS facebook,
+        count(DISTINCT if(properties.utm_source = 'instagram', person_id, NULL)) AS instagram_people,
+        count(DISTINCT if(properties.utm_source = 'whatsapp', person_id, NULL)) AS whatsapp_people,
+        count(DISTINCT if(${WEB_FORM_CLICK_SQL}, person_id, NULL)) AS web_people,
+        count(DISTINCT if(${FACEBOOK_FORM_CLICK_SQL}, person_id, NULL)) AS facebook_people,
+        count(DISTINCT if(properties.utm_source = 'instagram' AND properties.$device_type = 'Mobile', person_id, NULL)) AS instagram_mobile,
+        count(DISTINCT if(properties.utm_source = 'instagram' AND (properties.$device_type IS NULL OR properties.$device_type != 'Mobile'), person_id, NULL)) AS instagram_desktop,
+        count(DISTINCT if(properties.utm_source = 'whatsapp' AND properties.$device_type = 'Mobile', person_id, NULL)) AS whatsapp_mobile,
+        count(DISTINCT if(properties.utm_source = 'whatsapp' AND (properties.$device_type IS NULL OR properties.$device_type != 'Mobile'), person_id, NULL)) AS whatsapp_desktop,
+        count(DISTINCT if(${WEB_FORM_CLICK_SQL} AND properties.$device_type = 'Mobile', person_id, NULL)) AS web_mobile,
+        count(DISTINCT if(${WEB_FORM_CLICK_SQL} AND (properties.$device_type IS NULL OR properties.$device_type != 'Mobile'), person_id, NULL)) AS web_desktop,
+        count(DISTINCT if(${FACEBOOK_FORM_CLICK_SQL} AND properties.$device_type = 'Mobile', person_id, NULL)) AS facebook_mobile,
+        count(DISTINCT if(${FACEBOOK_FORM_CLICK_SQL} AND (properties.$device_type IS NULL OR properties.$device_type != 'Mobile'), person_id, NULL)) AS facebook_desktop
       FROM events
       WHERE event = '$pageview'
         AND timestamp > now() - INTERVAL ${days} DAY
         AND ${FORMULARIO_PATH_SQL}
-        AND properties.utm_source IN ('instagram', 'whatsapp')
-      GROUP BY source
+        AND ${EXCLUDE_LOCALHOST_SQL}
     `),
     runHogQLQuery(`
-      SELECT properties.utm_source AS source, count() AS clicks
+      SELECT
+        count(DISTINCT if(properties.source = 'instagram', person_id, NULL)) AS instagram,
+        count(DISTINCT if(properties.source = 'whatsapp', person_id, NULL)) AS whatsapp,
+        count(DISTINCT if(properties.source = 'web' OR properties.source IS NULL OR properties.source = '', person_id, NULL)) AS web,
+        count(DISTINCT if(properties.source = 'facebook', person_id, NULL)) AS facebook
+      FROM events
+      WHERE event = 'form_started'
+        AND timestamp > now() - INTERVAL ${days} DAY
+        AND ${EXCLUDE_LOCALHOST_SQL}
+    `),
+    runHogQLQuery(`
+      SELECT
+        countIf(properties.utm_source = 'instagram') AS instagram,
+        countIf(properties.utm_source = 'whatsapp') AS whatsapp,
+        countIf(${WEB_FORM_CLICK_SQL}) AS web,
+        countIf(${FACEBOOK_FORM_CLICK_SQL}) AS facebook
       FROM events
       WHERE event = '$pageview'
         AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
         AND timestamp <= now() - INTERVAL 1 YEAR
         AND ${FORMULARIO_PATH_SQL}
-        AND properties.utm_source IN ('instagram', 'whatsapp')
-      GROUP BY source
+        AND ${EXCLUDE_LOCALHOST_SQL}
+    `),
+    runHogQLQuery(`
+      SELECT
+        countIf(${FORM_SOURCE_SQL} = 'instagram') AS instagram,
+        countIf(${FORM_SOURCE_SQL} = 'whatsapp') AS whatsapp,
+        countIf(${FORM_SOURCE_SQL} = 'web') AS web,
+        countIf(${FORM_SOURCE_SQL} = 'facebook') AS facebook
+      FROM events
+      WHERE event = 'lead_form_completed'
+        AND timestamp > now() - INTERVAL ${days} DAY
+        AND ${EXCLUDE_LOCALHOST_SQL}
     `),
   ]);
 
-  const map = new Map((results as [string, number][]).map(([source, clicks]) => [source, clicks]));
-  const prevYearMap = new Map((prevYear.results as [string, number][]).map(([source, clicks]) => [source, clicks]));
+  const row = (results[0] as number[]) ?? Array(16).fill(0);
+  const startedRow = (started.results[0] as number[]) ?? [0, 0, 0, 0];
+  const prevRow = (prevYear.results[0] as number[]) ?? [0, 0, 0, 0];
+  const sentRow = (sent.results[0] as number[]) ?? [0, 0, 0, 0];
   return {
-    instagram: map.get("instagram") ?? 0,
-    instagramPrevYear: prevYearMap.get("instagram") ?? 0,
-    whatsapp: map.get("whatsapp") ?? 0,
-    whatsappPrevYear: prevYearMap.get("whatsapp") ?? 0,
+    instagram: row[0] ?? 0,
+    instagramPrevYear: prevRow[0] ?? 0,
+    instagramPeople: row[4] ?? 0,
+    instagramStarted: startedRow[0] ?? 0,
+    instagramSent: sentRow[0] ?? 0,
+    instagramMobile: row[8] ?? 0,
+    instagramDesktop: row[9] ?? 0,
+    whatsapp: row[1] ?? 0,
+    whatsappPrevYear: prevRow[1] ?? 0,
+    whatsappPeople: row[5] ?? 0,
+    whatsappStarted: startedRow[1] ?? 0,
+    whatsappSent: sentRow[1] ?? 0,
+    whatsappMobile: row[10] ?? 0,
+    whatsappDesktop: row[11] ?? 0,
+    web: row[2] ?? 0,
+    webPrevYear: prevRow[2] ?? 0,
+    webPeople: row[6] ?? 0,
+    webStarted: startedRow[2] ?? 0,
+    webSent: sentRow[2] ?? 0,
+    webMobile: row[12] ?? 0,
+    webDesktop: row[13] ?? 0,
+    facebook: row[3] ?? 0,
+    facebookPrevYear: prevRow[3] ?? 0,
+    facebookPeople: row[7] ?? 0,
+    facebookStarted: startedRow[3] ?? 0,
+    facebookSent: sentRow[3] ?? 0,
+    facebookMobile: row[14] ?? 0,
+    facebookDesktop: row[15] ?? 0,
   };
 }
 
@@ -209,6 +313,7 @@ export async function getChannelFunnel(days = 30): Promise<ChannelFunnel[]> {
       FROM events
       WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY AND $session_id IS NOT NULL
         AND ${EXCLUDE_INTERNAL_PATHS_SQL}
+        AND ${EXCLUDE_LOCALHOST_SQL}
       GROUP BY session_id
     )
     SELECT
@@ -220,6 +325,11 @@ export async function getChannelFunnel(days = 30): Promise<ChannelFunnel[]> {
     JOIN session_channel sc ON e.$session_id = sc.session_id
     WHERE e.event IN ('lead_form_completed', 'checkout_started', 'purchase_completed')
       AND e.timestamp > now() - INTERVAL ${days} DAY
+      AND (
+        coalesce(e.properties.$host, '') NOT LIKE '%localhost%'
+        AND coalesce(e.properties.$host, '') NOT LIKE '127.0.0.1%'
+        AND coalesce(e.properties.$current_url, '') NOT LIKE '%localhost%'
+      )
     GROUP BY channel
     ORDER BY leads DESC
   `);
@@ -249,6 +359,7 @@ export async function getRevenueStats(days = 30): Promise<RevenueStats> {
     FROM events
     WHERE event = 'purchase_completed'
       AND timestamp > now() - INTERVAL 1 YEAR - INTERVAL ${days} DAY
+      AND ${EXCLUDE_LOCALHOST_SQL}
   `);
 
   const row = (results[0] as [number | null, number, number | null, number]) ?? [0, 0, 0, 0];
@@ -290,6 +401,7 @@ async function getDailyCountsRange(
     WHERE event = '${event}'
       AND timestamp >= toDateTime('${start} 00:00:00')
       AND timestamp < toDateTime('${end} 00:00:00') + INTERVAL 1 DAY
+      AND ${EXCLUDE_LOCALHOST_SQL}
       ${excludeInternalPaths ? `AND ${EXCLUDE_INTERNAL_PATHS_SQL}` : ""}
     GROUP BY day
     ORDER BY day
@@ -322,4 +434,104 @@ export async function getDailyPageviewsRange(start: string, end: string): Promis
 
 export async function getDailyLeadsRange(start: string, end: string): Promise<DailyCount[]> {
   return getDailyCountsRange("lead_form_completed", start, end);
+}
+
+export type FormCtaClicks = {
+  hero: number;
+  nav: number;
+  navMobile: number;
+  landingHero: number;
+  landingPrice: number;
+  landingFinal: number;
+  landingSticky: number;
+  total: number;
+  people: number;
+};
+
+const LANDING_PATH_SQL = `(
+  startsWith(properties.$pathname, '/programa-de-90-dias')
+  OR startsWith(properties.$pathname, '/en/programa-de-90-dias')
+  OR startsWith(properties.$pathname, '/landing')
+  OR startsWith(properties.$pathname, '/en/landing')
+)`;
+
+export type LandingConversion = {
+  views: number;
+  people: number;
+  ctaPeople: number;
+  formPeople: number;
+};
+
+export async function getLandingConversion(days = 30): Promise<LandingConversion> {
+  const [{ results: views }, cta, form] = await Promise.all([
+    runHogQLQuery(`
+      SELECT count() AS views, count(DISTINCT person_id) AS people
+      FROM events
+      WHERE event = '$pageview'
+        AND timestamp > now() - INTERVAL ${days} DAY
+        AND ${LANDING_PATH_SQL}
+        AND ${EXCLUDE_LOCALHOST_SQL}
+    `),
+    runHogQLQuery(`
+      SELECT count(DISTINCT person_id) AS people
+      FROM events
+      WHERE timestamp > now() - INTERVAL ${days} DAY
+        AND ${EXCLUDE_LOCALHOST_SQL}
+        AND (
+          event = 'landing_premium_cta'
+          OR (event = 'form_cta_click' AND startsWith(properties.location, 'landing_'))
+        )
+    `),
+    runHogQLQuery(`
+      SELECT count(DISTINCT person_id) AS people
+      FROM events
+      WHERE event = '$pageview'
+        AND timestamp > now() - INTERVAL ${days} DAY
+        AND ${FORMULARIO_PATH_SQL}
+        AND properties.$current_url LIKE '%program=premium-90-dias%'
+        AND ${EXCLUDE_LOCALHOST_SQL}
+    `),
+  ]);
+
+  const viewRow = (views[0] as number[]) ?? [0, 0];
+  const ctaRow = (cta.results[0] as number[]) ?? [0];
+  const formRow = (form.results[0] as number[]) ?? [0];
+  return {
+    views: viewRow[0] ?? 0,
+    people: viewRow[1] ?? 0,
+    ctaPeople: ctaRow[0] ?? 0,
+    formPeople: formRow[0] ?? 0,
+  };
+}
+
+export async function getFormCtaClicks(days = 30): Promise<FormCtaClicks> {
+  const { results } = await runHogQLQuery(`
+    SELECT
+      countIf(properties.location = 'hero') AS hero,
+      countIf(properties.location = 'nav') AS nav,
+      countIf(properties.location = 'nav_mobile') AS nav_mobile,
+      countIf(properties.location = 'landing_hero') AS landing_hero,
+      countIf(properties.location = 'landing_price') AS landing_price,
+      countIf(properties.location = 'landing_final') AS landing_final,
+      countIf(properties.location = 'landing_sticky') AS landing_sticky,
+      count() AS total,
+      count(DISTINCT person_id) AS people
+    FROM events
+    WHERE event = 'form_cta_click'
+      AND timestamp > now() - INTERVAL ${days} DAY
+      AND ${EXCLUDE_LOCALHOST_SQL}
+  `);
+
+  const row = (results[0] as number[]) ?? [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  return {
+    hero: row[0] ?? 0,
+    nav: row[1] ?? 0,
+    navMobile: row[2] ?? 0,
+    landingHero: row[3] ?? 0,
+    landingPrice: row[4] ?? 0,
+    landingFinal: row[5] ?? 0,
+    landingSticky: row[6] ?? 0,
+    total: row[7] ?? 0,
+    people: row[8] ?? 0,
+  };
 }
