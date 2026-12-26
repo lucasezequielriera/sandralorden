@@ -118,6 +118,46 @@ export async function getFunnelStats(days = 30): Promise<FunnelStats> {
   };
 }
 
+export type ChannelFunnel = { channel: string; leads: number; checkouts: number; purchases: number };
+
+export async function getChannelFunnel(days = 30): Promise<ChannelFunnel[]> {
+  const { results } = await runHogQLQuery(`
+    WITH session_channel AS (
+      SELECT
+        $session_id AS session_id,
+        argMin(
+          multiIf(
+            properties.utm_source IS NOT NULL AND properties.utm_source != '', properties.utm_source,
+            properties.$referring_domain IS NULL OR properties.$referring_domain IN ('', '$direct'), 'Directo',
+            properties.$referring_domain
+          ),
+          timestamp
+        ) AS channel
+      FROM events
+      WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY AND $session_id IS NOT NULL
+      GROUP BY session_id
+    )
+    SELECT
+      sc.channel AS channel,
+      countIf(e.event = 'lead_form_completed') AS leads,
+      countIf(e.event = 'checkout_started') AS checkouts,
+      countIf(e.event = 'purchase_completed') AS purchases
+    FROM events e
+    JOIN session_channel sc ON e.$session_id = sc.session_id
+    WHERE e.event IN ('lead_form_completed', 'checkout_started', 'purchase_completed')
+      AND e.timestamp > now() - INTERVAL ${days} DAY
+    GROUP BY channel
+    ORDER BY leads DESC
+  `);
+
+  return (results as [string, number, number, number][]).map(([channel, leads, checkouts, purchases]) => ({
+    channel,
+    leads,
+    checkouts,
+    purchases,
+  }));
+}
+
 export type RevenueStats = { revenue: number; purchases: number };
 
 export async function getRevenueStats(days = 30): Promise<RevenueStats> {

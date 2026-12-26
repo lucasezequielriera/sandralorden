@@ -3,6 +3,7 @@ import {
   getOverviewStats,
   getTopPages,
   getChannels,
+  getChannelFunnel,
   getFunnelStats,
   getRevenueStats,
 } from "@/lib/posthog-query";
@@ -134,13 +135,14 @@ function ListCard({
 export default async function MetricasPage() {
   const DAYS = 30;
 
-  let overview, topPages, channels, funnel, revenue, loadError: string | null = null;
+  let overview, topPages, channels, channelFunnel, funnel, revenue, loadError: string | null = null;
 
   try {
-    [overview, topPages, channels, funnel, revenue] = await Promise.all([
+    [overview, topPages, channels, channelFunnel, funnel, revenue] = await Promise.all([
       getOverviewStats(DAYS),
       getTopPages(DAYS),
       getChannels(DAYS),
+      getChannelFunnel(DAYS),
       getFunnelStats(DAYS),
       getRevenueStats(DAYS),
     ]);
@@ -148,7 +150,7 @@ export default async function MetricasPage() {
     loadError = error instanceof Error ? error.message : "No se pudieron cargar las métricas.";
   }
 
-  if (loadError || !overview || !funnel || !revenue || !topPages || !channels) {
+  if (loadError || !overview || !funnel || !revenue || !topPages || !channels || !channelFunnel) {
     return (
       <AdminShell>
         <div className="max-w-xl">
@@ -169,6 +171,14 @@ export default async function MetricasPage() {
 
   const funnelMax = Math.max(funnel.formStarted, funnel.leadFormCompleted, funnel.checkoutStarted, funnel.purchaseCompleted, 1);
   const convRate = (num: number, den: number) => (den > 0 ? `${Math.round((num / den) * 100)}%` : null);
+
+  const channelFunnelByName = new Map(channelFunnel.map((c) => [c.channel, c]));
+  const channelConversion = channels.map((c) => ({
+    source: c.source,
+    visits: c.visits,
+    leads: channelFunnelByName.get(c.source)?.leads ?? 0,
+    purchases: channelFunnelByName.get(c.source)?.purchases ?? 0,
+  }));
 
   return (
     <AdminShell>
@@ -256,6 +266,42 @@ export default async function MetricasPage() {
           emptyLabel="Sin datos todavía."
           rows={channels.map((c) => ({ label: c.source, value: c.visits }))}
         />
+      </div>
+
+      {/* Conversion by channel */}
+      <div className="bg-crema rounded-3xl p-5 mt-3">
+        <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em] mb-4">
+          Conversión por canal
+        </p>
+        {channelConversion.length === 0 ? (
+          <p className="text-sm text-warm-gray-300">Sin datos todavía.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[10px] text-warm-gray-300 uppercase tracking-wider">
+                  <th className="font-medium pb-2 pr-3">Canal</th>
+                  <th className="font-medium pb-2 pr-3">Visitas</th>
+                  <th className="font-medium pb-2 pr-3">Leads</th>
+                  <th className="font-medium pb-2">Compras</th>
+                </tr>
+              </thead>
+              <tbody>
+                {channelConversion.map((row) => (
+                  <tr key={row.source} className="border-t border-white">
+                    <td className="py-2 pr-3 text-warm-dark">{row.source}</td>
+                    <td className="py-2 pr-3 text-warm-gray-400">{row.visits}</td>
+                    <td className="py-2 pr-3 text-warm-gray-400">{row.leads}</td>
+                    <td className="py-2 text-warm-gray-400">{row.purchases}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-[10px] text-warm-gray-300 mt-3">
+          Leads y compras se asocian al canal por el que entró esa misma visita.
+        </p>
       </div>
     </AdminShell>
   );
