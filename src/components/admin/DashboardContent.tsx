@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { formatActivityLog } from "@/lib/format-activity-log";
 
 interface Stats {
   totalClients: number;
@@ -109,9 +110,9 @@ export default function DashboardContent({
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-10">
         {/* Clientes totales */}
-        <div className="relative overflow-hidden bg-crema rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
+        <div className="relative overflow-hidden bg-white rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
           <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-rosa-100/40 -translate-y-8 translate-x-8" />
-          <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">Clientes</p>
+          <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">Clientes totales</p>
           <p className="text-3xl font-[family-name:var(--font-display)] italic text-warm-dark mt-1.5 leading-none">{stats.totalClients}</p>
           <div className="flex items-center gap-2.5 mt-3">
             <span className="flex items-center gap-1 text-[10px] text-marron-400">
@@ -126,7 +127,7 @@ export default function DashboardContent({
         </div>
 
         {/* Nuevos este mes */}
-        <div className="relative overflow-hidden bg-crema rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
+        <div className="relative overflow-hidden bg-white rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
           <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-rosa-200/30 -translate-y-8 translate-x-8" />
           <div className="flex items-center justify-between">
             <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">Nuevos · {currentMonthName.substring(0, 3)}</p>
@@ -137,7 +138,7 @@ export default function DashboardContent({
         </div>
 
         {/* Ingresos este mes */}
-        <div className="relative overflow-hidden bg-crema rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
+        <div className="relative overflow-hidden bg-white rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
           <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-[#A8D5BA]/30 -translate-y-8 translate-x-8" />
           <div className="flex items-center justify-between">
             <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">Ingresos · {currentMonthName.substring(0, 3)}</p>
@@ -148,7 +149,7 @@ export default function DashboardContent({
         </div>
 
         {/* Pendiente este mes */}
-        <div className="relative overflow-hidden bg-crema rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
+        <div className="relative overflow-hidden bg-white rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
           <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-[#F2B8B5]/30 -translate-y-8 translate-x-8" />
           <div className="flex items-center justify-between">
             <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">Pendiente · {currentMonthName.substring(0, 3)}</p>
@@ -159,7 +160,7 @@ export default function DashboardContent({
         </div>
 
         {/* Ingresos anuales */}
-        <div className="col-span-2 lg:col-span-1 relative overflow-hidden bg-crema rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
+        <div className="col-span-2 lg:col-span-1 relative overflow-hidden bg-white rounded-3xl p-5 group hover:shadow-[0_4px_24px_rgba(192,113,112,0.08)] transition-all duration-300">
           <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-[#A8D5BA]/30 -translate-y-8 translate-x-8" />
           <p className="text-[10px] font-medium text-warm-gray-400 uppercase tracking-[0.12em]">Total {year}</p>
           <p className="text-3xl font-[family-name:var(--font-display)] italic text-[#3D6B4F] mt-1.5 leading-none">{stats.yearTotalRevenue.toFixed(0)}€</p>
@@ -168,7 +169,7 @@ export default function DashboardContent({
       </div>
 
       {/* Monthly Breakdown */}
-      <div className="bg-crema rounded-3xl p-6 sm:p-8 mb-6">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 mb-6 border border-warm-gray-100">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h3 className="font-[family-name:var(--font-display)] italic text-xl text-warm-dark">Resumen {year}</h3>
@@ -232,7 +233,7 @@ export default function DashboardContent({
         {/* Selected month detail */}
         {selected && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5 pt-5 border-t border-warm-gray-200/40">
-            <div className="bg-warm-white rounded-2xl p-3.5">
+            <div className="bg-crema rounded-2xl p-3.5">
               <p className="text-[9px] text-warm-gray-300 uppercase tracking-[0.1em]">Clientes</p>
               <p className="text-lg font-[family-name:var(--font-display)] italic text-warm-dark mt-0.5">{selected.newClients}</p>
             </div>
@@ -244,7 +245,7 @@ export default function DashboardContent({
               <p className="text-[9px] text-warm-gray-300 uppercase tracking-[0.1em]">Pendiente</p>
               <p className="text-lg font-[family-name:var(--font-display)] italic text-[#8C4A47] mt-0.5">{selected.pending.toFixed(0)}€</p>
             </div>
-            <div className="bg-warm-white rounded-2xl p-3.5">
+            <div className="bg-crema rounded-2xl p-3.5">
               <p className="text-[9px] text-warm-gray-300 uppercase tracking-[0.1em]">Facturas</p>
               <p className="text-lg font-[family-name:var(--font-display)] italic text-warm-dark mt-0.5">{selected.invoiceCount}</p>
             </div>
@@ -264,7 +265,10 @@ export default function DashboardContent({
               </tr>
             </thead>
             <tbody>
-              {monthlyData.map((m, i) => {
+              {monthlyData
+                .map((m, i) => ({ m, i }))
+                .reverse()
+                .map(({ m, i }) => {
                 const isCurrentMonth = i === currentMonth;
                 const isSelected = selectedMonth === i;
                 const hasActivity = m.revenue > 0 || m.newClients > 0 || m.invoiceCount > 0;
@@ -276,10 +280,10 @@ export default function DashboardContent({
                     onClick={() => setSelectedMonth(isSelected ? null : i)}
                     className={`cursor-pointer transition-all duration-200 ${
                       isSelected
-                        ? "bg-warm-white rounded-xl"
+                        ? "bg-crema rounded-xl"
                         : isCurrentMonth
-                          ? "bg-warm-white/50"
-                          : "hover:bg-warm-white/40"
+                          ? "bg-crema/80"
+                          : "hover:bg-crema/70"
                     }`}
                   >
                     <td className={`py-2.5 px-3 text-sm rounded-l-xl ${isCurrentMonth ? "font-medium text-warm-dark" : "text-warm-gray-400"}`}>
@@ -310,7 +314,7 @@ export default function DashboardContent({
       {/* Recent Clients + Invoices */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
         {/* Recent Clients */}
-        <div className="bg-crema rounded-3xl p-6">
+        <div className="bg-white rounded-3xl p-6 border border-warm-gray-100">
           <div className="flex items-center justify-between mb-5">
             <h3 className="font-[family-name:var(--font-display)] italic text-lg text-warm-dark">Últimos clientes</h3>
             <Link href="/admin/clientes" className="text-[10px] text-rosa-400 hover:text-rosa-500 transition-colors uppercase tracking-wider">
@@ -325,7 +329,7 @@ export default function DashboardContent({
                 <Link
                   key={client.id}
                   href={`/admin/clientes/${client.id}`}
-                  className="flex items-center justify-between p-3 rounded-2xl hover:bg-warm-white transition-all duration-200 group"
+                  className="flex items-center justify-between p-3 rounded-2xl hover:bg-crema transition-all duration-200 group"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="w-9 h-9 rounded-full bg-rosa-100/60 flex items-center justify-center flex-shrink-0">
@@ -346,7 +350,7 @@ export default function DashboardContent({
         </div>
 
         {/* Recent Invoices */}
-        <div className="bg-crema rounded-3xl p-6">
+        <div className="bg-white rounded-3xl p-6 border border-warm-gray-100">
           <div className="flex items-center justify-between mb-5">
             <h3 className="font-[family-name:var(--font-display)] italic text-lg text-warm-dark">Últimas facturas</h3>
             <Link href="/admin/contabilidad" className="text-[10px] text-rosa-400 hover:text-rosa-500 transition-colors uppercase tracking-wider">
@@ -360,7 +364,7 @@ export default function DashboardContent({
               {recentInvoices.map((inv) => (
                 <div
                   key={inv.id}
-                  className="flex items-center justify-between p-3 rounded-2xl hover:bg-warm-white transition-all duration-200"
+                  className="flex items-center justify-between p-3 rounded-2xl hover:bg-crema transition-all duration-200"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-warm-dark truncate">{inv.concept}</p>
@@ -382,24 +386,27 @@ export default function DashboardContent({
       </div>
 
       {/* Activity Logs */}
-      <div className="bg-crema rounded-3xl p-6">
+      <div className="bg-white rounded-3xl p-6 border border-warm-gray-100">
         <h3 className="font-[family-name:var(--font-display)] italic text-lg text-warm-dark mb-5">Actividad reciente</h3>
         {recentLogs.length === 0 ? (
           <p className="text-sm text-warm-gray-300 text-center py-8">Sin actividad registrada</p>
         ) : (
           <div className="space-y-0.5">
-            {recentLogs.map((log) => (
-              <div key={log.id} className="flex items-start gap-3 p-3 rounded-2xl hover:bg-warm-white transition-all duration-200">
+            {recentLogs.map((log) => {
+              const formatted = formatActivityLog(log.action, log.details);
+              return (
+              <div key={log.id} className="flex items-start gap-3 p-3 rounded-2xl hover:bg-crema transition-all duration-200">
                 <div className="w-1.5 h-1.5 rounded-full bg-rosa-300 mt-2 flex-shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-warm-dark">{log.action}</p>
-                  {log.details && <p className="text-[11px] text-warm-gray-300 truncate mt-0.5">{log.details}</p>}
+                  <p className="text-sm text-warm-dark">{formatted.title}</p>
+                  {formatted.detail && <p className="text-[11px] text-warm-gray-300 truncate mt-0.5">{formatted.detail}</p>}
                 </div>
                 <p className="text-[10px] text-warm-gray-300 flex-shrink-0 tabular-nums">
                   {new Date(log.created_at).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                 </p>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
