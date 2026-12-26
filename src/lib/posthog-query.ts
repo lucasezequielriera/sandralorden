@@ -1,3 +1,9 @@
+const INTERNAL_PATH_PREFIXES = ["/admin", "/en/admin", "/cliente", "/en/cliente", "/login", "/en/login"];
+
+const EXCLUDE_INTERNAL_PATHS_SQL = INTERNAL_PATH_PREFIXES.map(
+  (prefix) => `NOT startsWith(properties.$pathname, '${prefix}')`
+).join(" AND ");
+
 function getApiHost(): string {
   const ingestHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
   return ingestHost.replace(".i.posthog.com", ".posthog.com");
@@ -47,6 +53,7 @@ export async function getOverviewStats(days = 30): Promise<OverviewStats> {
       count(DISTINCT if(event = '$pageview' AND timestamp <= now() - INTERVAL ${days} DAY AND timestamp > now() - INTERVAL ${days * 2} DAY, person_id, NULL)) AS visitors_prev
     FROM events
     WHERE timestamp > now() - INTERVAL ${days * 2} DAY
+      AND (event != '$pageview' OR (${EXCLUDE_INTERNAL_PATHS_SQL}))
   `);
 
   const row = (results[0] as number[]) ?? [0, 0, 0, 0];
@@ -60,6 +67,7 @@ export async function getTopPages(days = 30, limit = 6): Promise<TopPage[]> {
     SELECT properties.$pathname AS path, count() AS views
     FROM events
     WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY AND properties.$pathname IS NOT NULL
+      AND ${EXCLUDE_INTERNAL_PATHS_SQL}
     GROUP BY path
     ORDER BY views DESC
     LIMIT ${limit}
@@ -81,6 +89,7 @@ export async function getChannels(days = 30, limit = 6): Promise<ChannelStat[]> 
       count() AS visits
     FROM events
     WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY
+      AND ${EXCLUDE_INTERNAL_PATHS_SQL}
     GROUP BY source
     ORDER BY visits DESC
     LIMIT ${limit}
@@ -135,6 +144,7 @@ export async function getChannelFunnel(days = 30): Promise<ChannelFunnel[]> {
         ) AS channel
       FROM events
       WHERE event = '$pageview' AND timestamp > now() - INTERVAL ${days} DAY AND $session_id IS NOT NULL
+        AND ${EXCLUDE_INTERNAL_PATHS_SQL}
       GROUP BY session_id
     )
     SELECT
@@ -173,11 +183,12 @@ export async function getRevenueStats(days = 30): Promise<RevenueStats> {
 
 export type DailyCount = { date: string; count: number };
 
-async function getDailyCounts(event: string, days: number): Promise<DailyCount[]> {
+async function getDailyCounts(event: string, days: number, excludeInternalPaths = false): Promise<DailyCount[]> {
   const { results } = await runHogQLQuery(`
     SELECT toDate(timestamp) AS day, count() AS count
     FROM events
     WHERE event = '${event}' AND timestamp > now() - INTERVAL ${days} DAY
+      ${excludeInternalPaths ? `AND ${EXCLUDE_INTERNAL_PATHS_SQL}` : ""}
     GROUP BY day
     ORDER BY day
   `);
@@ -196,7 +207,7 @@ async function getDailyCounts(event: string, days: number): Promise<DailyCount[]
 }
 
 export async function getDailyPageviews(days = 30): Promise<DailyCount[]> {
-  return getDailyCounts("$pageview", days);
+  return getDailyCounts("$pageview", days, true);
 }
 
 export async function getDailyLeads(days = 30): Promise<DailyCount[]> {
